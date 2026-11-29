@@ -10,7 +10,7 @@
     "cdk": "cdk"
   },
   "devDependencies": {
-    "@types/node": "26.6.10",
+    "@types/node": "26.6.11",
     "aws-cdk": "2.1148.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
