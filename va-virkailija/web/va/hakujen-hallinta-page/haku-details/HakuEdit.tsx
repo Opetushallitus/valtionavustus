@@ -86,6 +86,8 @@ const HakuEditor = () => {
     !loadingAvustushaku &&
     userHasEditPrivilege &&
     (avustushaku.status === 'new' || avustushaku.status === 'draft')
+  const painopistealueetLukittu =
+    !allowAllHakuEdits || (tallennettuTila !== 'new' && tallennettuTila !== 'draft')
   const allowNondisruptiveHakuEdits =
     !loadingAvustushaku &&
     userHasEditPrivilege &&
@@ -720,9 +722,7 @@ const HakuEditor = () => {
       <hr className="spacer" />
       <FocusArea
         avustushaku={avustushaku}
-        allowAllHakuEdits={
-          allowAllHakuEdits && (tallennettuTila === 'new' || tallennettuTila === 'draft')
-        }
+        disabled={painopistealueetLukittu}
         onChange={onChange}
         helpTexts={helpTexts}
       />
@@ -784,11 +784,14 @@ const hakuaikaDurationText = (start: string | Date, end: string | Date): string 
 }
 
 type TextAreaProps = {
-  allowAllHakuEdits: boolean
-  allowNondisruptiveHakuEdits: boolean
   avustushaku: VirkailijaAvustushaku
   helpTexts: HelpTexts
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void
+}
+
+type SelectionCriteriaProps = TextAreaProps & {
+  allowAllHakuEdits: boolean
+  allowNondisruptiveHakuEdits: boolean
 }
 
 const SelectionCriteria = ({
@@ -797,7 +800,7 @@ const SelectionCriteria = ({
   avustushaku,
   onChange,
   helpTexts,
-}: TextAreaProps) => {
+}: SelectionCriteriaProps) => {
   const selectionCriteria = avustushaku.content['selection-criteria']
   const dispatch = useHakujenHallintaDispatch()
   const criteriaItems = []
@@ -882,11 +885,11 @@ const SelectionCriteria = ({
 }
 
 const FocusArea = ({
-  allowAllHakuEdits,
   avustushaku,
+  disabled,
   onChange,
   helpTexts,
-}: Omit<TextAreaProps, 'allowNondisruptiveHakuEdits'>) => {
+}: TextAreaProps & { disabled: boolean }) => {
   const dispatch = useHakujenHallintaDispatch()
   const focusAreas = avustushaku.content['focus-areas']
   const focusAreaItems = []
@@ -900,7 +903,7 @@ const FocusArea = ({
             rows={3}
             id={htmlId + 'fi'}
             value={focusAreas.items[index].fi}
-            disabled={!allowAllHakuEdits}
+            disabled={disabled}
           />
         </td>
         <td>
@@ -909,7 +912,7 @@ const FocusArea = ({
             rows={3}
             id={htmlId + 'sv'}
             value={focusAreas.items[index].sv}
-            disabled={!allowAllHakuEdits}
+            disabled={disabled}
           />
         </td>
         <td>
@@ -922,7 +925,7 @@ const FocusArea = ({
             }}
             title="Poista"
             tabIndex={-1}
-            disabled={!allowAllHakuEdits}
+            disabled={disabled}
           />
         </td>
       </tr>
@@ -949,7 +952,7 @@ const FocusArea = ({
           <td>
             <button
               type="button"
-              disabled={!allowAllHakuEdits}
+              disabled={disabled}
               onClick={() => {
                 dispatch(addFocusArea({ avustushakuId: avustushaku.id }))
                 dispatch(startAutoSaveForAvustushaku(avustushaku.id))
