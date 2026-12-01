@@ -1,7 +1,6 @@
 type LegacyFeatureFlag = { 'enabled?': boolean }
 
-export type FeatureFlag =
-  '' | 'enablePaatosTemplateVersion2' | 'requireBilingualPainopistealueOnPublish'
+export type FeatureFlag = '' | 'enablePaatosTemplateVersion2'
 
 export interface EnvironmentApiResponse {
   name: string
