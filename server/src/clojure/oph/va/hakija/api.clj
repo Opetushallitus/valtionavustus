@@ -9,7 +9,7 @@
    [oph.soresu.common.db :refer [escape-like-pattern execute!
                                  get-next-exception-or-original named-execute!
                                  named-query query query-original-identifiers
-                                 with-transaction with-tx]]
+                                 with-tx]]
    [oph.soresu.form.db :refer [update-form!]]
    [oph.soresu.form.formhandler :as formhandler]
    [oph.va.environment :as environment]
@@ -112,7 +112,7 @@
 
 (declare backfill-loppuselvitys-otantapolku!)
 
-(defn update-avustushaku [avustushaku]
+(defn update-avustushaku [tx avustushaku]
   (let [haku-status (if (= (:status avustushaku) "new")
                       (new HakuStatus "draft")
                       (new HakuStatus (:status avustushaku)))
@@ -131,10 +131,9 @@
                                    :loppuselvitys_otantatarkastus_enabled (:loppuselvitys-otantatarkastus-enabled avustushaku))]
 
     (let [backfill-result
-          (with-transaction connection
-            (let [previous-avustushaku-version
-                  (first (query-original-identifiers connection
-                                                     "INSERT INTO archived_avustushaut
+          (let [previous-avustushaku-version
+                (first (query-original-identifiers tx
+                                                   "INSERT INTO archived_avustushaut
                       (avustushaku_id, form_id, created_at, status, haku_type, register_number,
                        is_academysize, content, decision, operational_unit_id,
                        hankkeen_alkamispaiva, hankkeen_paattymispaiva, muutoshakukelpoinen,
@@ -145,14 +144,14 @@
                        loppuselvitys_otantatarkastus_enabled
                       FROM avustushaut WHERE id = ?
                       RETURNING *"
-                                                     [(:id avustushaku-to-save)]))
-                  previous-paatos-version (:decision previous-avustushaku-version)
-                  new-paatos-version (:decision avustushaku)
-                  diff-result (diff-paatos previous-paatos-version new-paatos-version)
-                  was-enabled (:loppuselvitys_otantatarkastus_enabled previous-avustushaku-version)
-                  now-enabled (:loppuselvitys-otantatarkastus-enabled avustushaku)
-                  update-sql
-                  "UPDATE avustushaut
+                                                   [(:id avustushaku-to-save)]))
+                previous-paatos-version (:decision previous-avustushaku-version)
+                new-paatos-version (:decision avustushaku)
+                diff-result (diff-paatos previous-paatos-version new-paatos-version)
+                was-enabled (:loppuselvitys_otantatarkastus_enabled previous-avustushaku-version)
+                now-enabled (:loppuselvitys-otantatarkastus-enabled avustushaku)
+                update-sql
+                "UPDATE avustushaut
              SET content = :content, form = :form, status = :status,
              haku_type = :haku_type, register_number = :register_number,
              hallinnoiavustuksia_register_number = :hallinnoiavustuksia_register_number,
@@ -166,14 +165,14 @@
              allow_visibility_in_external_system = :allow_visibility_in_external_system,
              arvioitu_maksupaiva = :arvioitu_maksupaiva
              WHERE id = :id"]
-              (if (and (= nil (first diff-result)) (= nil (first (rest diff-result))))
-                (named-execute! connection update-sql avustushaku-to-save)
-                (let [updated-paatos (merge new-paatos-version {:updatedAt (clj-time/now)})
-                      avustushaku-with-updated-decision (merge avustushaku-to-save {:decision updated-paatos})]
-                  (named-execute! connection update-sql avustushaku-with-updated-decision)))
-              (when (and (not was-enabled) now-enabled)
-                (backfill-loppuselvitys-otantapolku! connection (:id avustushaku-to-save)))))
-          response (->> (query-original-identifiers get-avustushaku-sql [(:id avustushaku-to-save)])
+            (if (and (= nil (first diff-result)) (= nil (first (rest diff-result))))
+              (named-execute! tx update-sql avustushaku-to-save)
+              (let [updated-paatos (merge new-paatos-version {:updatedAt (clj-time/now)})
+                    avustushaku-with-updated-decision (merge avustushaku-to-save {:decision updated-paatos})]
+                (named-execute! tx update-sql avustushaku-with-updated-decision)))
+            (when (and (not was-enabled) now-enabled)
+              (backfill-loppuselvitys-otantapolku! tx (:id avustushaku-to-save))))
+          response (->> (query-original-identifiers tx get-avustushaku-sql [(:id avustushaku-to-save)])
                         (map avustushaku-response-content)
                         first)]
       (if backfill-result
@@ -185,6 +184,9 @@
 
 (defn get-avustushaku-tx [tx id]
   (first (query-original-identifiers tx get-avustushaku-sql [id])))
+
+(defn get-avustushaku-for-update-tx [tx id]
+  (first (query-original-identifiers tx (str get-avustushaku-sql " FOR UPDATE OF avustushaut") [id])))
 
 (defn- map-status-list [statuses]
   (map (fn [status] (new HakuStatus status)) statuses))

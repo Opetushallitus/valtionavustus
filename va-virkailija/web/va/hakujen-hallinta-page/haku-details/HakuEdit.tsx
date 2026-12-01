@@ -66,6 +66,9 @@ const HakuEditor = () => {
   const loadingAvustushaku = useHakujenHallintaSelector(
     (state) => state.haku.loadStatus.loadingAvustushaku
   )
+  const tallennettuTila = useHakujenHallintaSelector(
+    (state) => state.haku.savedHakuStatuses[avustushaku.id]
+  )
   const hasPayments = !!avustushaku.payments?.length
   const dispatch = useHakujenHallintaDispatch()
   const [backfillCount, setBackfillCount] = React.useState(0)
@@ -717,8 +720,9 @@ const HakuEditor = () => {
       <hr className="spacer" />
       <FocusArea
         avustushaku={avustushaku}
-        allowAllHakuEdits={allowAllHakuEdits}
-        allowNondisruptiveHakuEdits={allowNondisruptiveHakuEdits}
+        allowAllHakuEdits={
+          allowAllHakuEdits && (tallennettuTila === 'new' || tallennettuTila === 'draft')
+        }
         onChange={onChange}
         helpTexts={helpTexts}
       />
@@ -879,11 +883,10 @@ const SelectionCriteria = ({
 
 const FocusArea = ({
   allowAllHakuEdits,
-  allowNondisruptiveHakuEdits,
   avustushaku,
   onChange,
   helpTexts,
-}: TextAreaProps) => {
+}: Omit<TextAreaProps, 'allowNondisruptiveHakuEdits'>) => {
   const dispatch = useHakujenHallintaDispatch()
   const focusAreas = avustushaku.content['focus-areas']
   const focusAreaItems = []
@@ -897,7 +900,7 @@ const FocusArea = ({
             rows={3}
             id={htmlId + 'fi'}
             value={focusAreas.items[index].fi}
-            disabled={!allowNondisruptiveHakuEdits}
+            disabled={!allowAllHakuEdits}
           />
         </td>
         <td>
@@ -906,7 +909,7 @@ const FocusArea = ({
             rows={3}
             id={htmlId + 'sv'}
             value={focusAreas.items[index].sv}
-            disabled={!allowNondisruptiveHakuEdits}
+            disabled={!allowAllHakuEdits}
           />
         </td>
         <td>

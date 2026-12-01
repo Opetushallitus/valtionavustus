@@ -134,6 +134,7 @@ interface State {
   initialData: { loading: false; data: InitialData } | { loading: true }
   saveStatus: SaveStatus
   pendingHakuSaves: Record<number, string>
+  savedHakuStatuses: Partial<Record<number, AvustushakuStatus>>
   hakuSaveErrors: Record<number, string>
   loadStatus: {
     loadingAvustushaku: boolean
@@ -714,6 +715,7 @@ export const updateField = createAsyncThunk<
 
 const initialState: State = {
   pendingHakuSaves: {},
+  savedHakuStatuses: {},
   hakuSaveErrors: {},
   initialData: {
     loading: true,
@@ -823,6 +825,7 @@ const hakuSlice = createSlice({
     addAvustushaku: (state, { payload }: PayloadAction<BaseAvustushaku>) => {
       const hakuList = getHakuList(state)
       hakuList.unshift(payload)
+      state.savedHakuStatuses[payload.id] = payload.status
     },
     updateAvustushaku: (state, { payload }: PayloadAction<VirkailijaAvustushaku>) => {
       const hakuList = getHakuList(state)
@@ -884,6 +887,9 @@ const hakuSlice = createSlice({
         state.initialData.loading = true
       })
       .addCase(fetchInitialState.fulfilled, (state, action) => {
+        state.savedHakuStatuses = Object.fromEntries(
+          action.payload.hakuList.map(({ id, status }) => [id, status])
+        )
         state.initialData = {
           loading: false,
           data: action.payload,
@@ -922,6 +928,7 @@ const hakuSlice = createSlice({
       })
       .addCase(saveHaku.fulfilled, (state, action) => {
         const response = action.payload
+        state.savedHakuStatuses[response.id] = response.status
         // A response must not replace edits scheduled while its request was in flight.
         if (state.pendingHakuSaves[response.id] !== action.meta.arg.revision) return
         delete state.pendingHakuSaves[response.id]

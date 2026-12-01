@@ -7,6 +7,7 @@
             [oph.common.datetime :as datetime]
             [oph.soresu.common.config :refer [feature-enabled?]]
             [oph.soresu.common.db :refer [with-tx]]
+            [oph.soresu.form.db :as form-db]
             [oph.soresu.form.formutil :as formutil]
             [oph.soresu.form.schema :as form-schema]
             [oph.va.hakija.api :as hakija-api]
@@ -99,11 +100,11 @@
                 old-end
                 (coerce/to-date (datetime/end-of-day new-end))))))
 
-(defn- kaksikielinen-painopistealue-puuttuu? [avustushaku]
+(defn- kaksikielinen-painopistealue-puuttuu? [tx avustushaku]
   (and (not-any? (fn [{:keys [fi sv]}] (and (not (str/blank? fi)) (not (str/blank? sv))))
                  (get-in avustushaku [:content :focus-areas :items]))
        (seq (formutil/find-fields* (partial formutil/has-field-type? "vaFocusAreas")
-                                   (:content (hakija-api/get-form-by-id (:form avustushaku)))))))
+                                   (:content (form-db/get-form-tx tx (:form avustushaku)))))))
 
 (defn- post-avustushaku []
   (compojure-api/POST "/:avustushaku-id" []
@@ -111,35 +112,42 @@
     :body [avustushaku (compojure-api/describe va-schema/AvustusHaku "Updated avustushaku")]
     :return va-schema/AvustusHaku
     :summary "Update avustushaku description"
-    (if-let [tallennettu (some-> (hakija-api/get-avustushaku avustushaku-id)
-                                 va-routes/avustushaku-response-content)]
-      (cond
-        (not= avustushaku-id (:id avustushaku))
-        (do
-          (log/warn "Polun avustushaku-id" avustushaku-id "ja bodyn id" (:id avustushaku) "eivät täsmää")
-          (http/bad-request {:error "Avustushaku-id ei täsmää"}))
+    (with-tx
+      (fn [tx]
+        (if-let [tallennettu (some-> (hakija-api/get-avustushaku-for-update-tx tx avustushaku-id)
+                                     va-routes/avustushaku-response-content)]
+          (cond
+            (not= avustushaku-id (:id avustushaku))
+            (do
+              (log/warn "Polun avustushaku-id" avustushaku-id "ja bodyn id" (:id avustushaku) "eivät täsmää")
+              (http/bad-request {:error "Avustushaku-id ei täsmää"}))
 
-        (and (= "resolved" (:status tallennettu))
-             (paatostiedot-muuttuneet? tallennettu avustushaku))
-        (do
-          (log/warn "Yritettiin muuttaa ratkaistun avustushaun" avustushaku-id "päätöstietoja")
-          (http/bad-request {:error "Haku on ratkaistu, joten päätöksen tietoja ei voi muuttaa. Palauta haku tilaan Julkaistu tai Luonnos tehdäksesi muutoksia."}))
+            (and (= "resolved" (:status tallennettu))
+                 (paatostiedot-muuttuneet? tallennettu avustushaku))
+            (do
+              (log/warn "Yritettiin muuttaa ratkaistun avustushaun" avustushaku-id "päätöstietoja")
+              (http/bad-request {:error "Haku on ratkaistu, joten päätöksen tietoja ei voi muuttaa. Palauta haku tilaan Julkaistu tai Luonnos tehdäksesi muutoksia."}))
 
-        (and (= "published" (:status avustushaku))
-             (not= "published" (:status tallennettu))
-             (feature-enabled? :requireBilingualPainopistealueOnPublish)
-             (kaksikielinen-painopistealue-puuttuu? avustushaku))
-        (http/bad-request {:error "Hakulomakkeella on Painopistealueet-kenttä. Lisää ennen julkaisua vähintään yksi painopistealue, jolla on nimi suomeksi ja ruotsiksi."})
+            (and (not (#{"new" "draft"} (:status tallennettu)))
+                 (not= (get-in tallennettu [:content :focus-areas])
+                       (get-in avustushaku [:content :focus-areas])))
+            (http/bad-request {:error "Palauta avustushaku Luonnos-tilaan ennen painopistealueiden muuttamista."})
 
-        :else
-        (let [avustushaku (pin-hakuaika-end tallennettu avustushaku)
-              {:keys [start end]} (get-in avustushaku [:content :duration])]
-          (if-not (time/before? (coerce/to-date-time start) (coerce/to-date-time end))
-            (http/bad-request {:error "Päättymisajan pitää olla alkamisajan jälkeen."})
-            (if-let [response (hakija-api/update-avustushaku avustushaku)]
-              (http/ok response)
-              (http/not-found)))))
-      (http/not-found))))
+            (and (= "published" (:status avustushaku))
+                 (not= "published" (:status tallennettu))
+                 (feature-enabled? :requireBilingualPainopistealueOnPublish)
+                 (kaksikielinen-painopistealue-puuttuu? tx avustushaku))
+            (http/bad-request {:error "Hakulomakkeella on Painopistealueet-kenttä. Lisää ennen julkaisua vähintään yksi painopistealue, jolla on nimi suomeksi ja ruotsiksi."})
+
+            :else
+            (let [avustushaku (pin-hakuaika-end tallennettu avustushaku)
+                  {:keys [start end]} (get-in avustushaku [:content :duration])]
+              (if-not (time/before? (coerce/to-date-time start) (coerce/to-date-time end))
+                (http/bad-request {:error "Päättymisajan pitää olla alkamisajan jälkeen."})
+                (if-let [response (hakija-api/update-avustushaku tx avustushaku)]
+                  (http/ok response)
+                  (http/not-found)))))
+          (http/not-found))))))
 
 (defn- get-avustushaku []
   (compojure-api/GET "/:avustushaku-id" request

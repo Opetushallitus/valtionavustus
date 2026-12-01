@@ -46,6 +46,7 @@ export const HaunTiedotPage = (page: Page) => {
       input: (index: number, lang: 'fi' | 'sv') =>
         painopistealueet.locator(`#focus-area-${index}-${lang}`),
       addButton: painopistealueet.getByRole('button', { name: 'Lisää uusi painopistealue' }),
+      removeButton: painopistealueet.getByRole('button', { name: 'Poista', exact: true }),
     },
     muutoshakukelpoinen: {
       yes: page.locator('#muutoshakukelpoinen_true'),
