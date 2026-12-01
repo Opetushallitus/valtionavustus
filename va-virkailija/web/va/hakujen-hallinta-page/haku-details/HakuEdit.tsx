@@ -1251,7 +1251,7 @@ const HallinnoiavustuksiaRegisterNumber = ({
 function tarkistaPainopistealueetJulkaisuaVarten(
   avustushaku: VirkailijaAvustushaku
 ): ValidationResult | undefined {
-  if (avustushaku.status === 'published') return
+  if (avustushaku.status !== 'new' && avustushaku.status !== 'draft') return
 
   const painopistealuekentta = FormUtil.findFieldByFieldType(
     avustushaku.formContent?.content ?? [],

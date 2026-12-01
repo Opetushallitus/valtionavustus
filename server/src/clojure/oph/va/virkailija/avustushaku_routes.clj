@@ -133,7 +133,7 @@
             (http/bad-request {:error "Palauta avustushaku Luonnos-tilaan ennen painopistealueiden muuttamista."})
 
             (and (= "published" (:status avustushaku))
-                 (not= "published" (:status tallennettu))
+                 (#{"new" "draft"} (:status tallennettu))
                  (kaksikielinen-painopistealue-puuttuu? tx avustushaku))
             (http/bad-request {:error "Hakulomakkeella on Painopistealueet-kenttä. Lisää ennen julkaisua vähintään yksi painopistealue, jolla on nimi suomeksi ja ruotsiksi."})
 
