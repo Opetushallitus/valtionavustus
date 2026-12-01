@@ -384,12 +384,12 @@ svTest(
 
     await svTest.step('Ratkaisija ja esittelijä title is shown', async () => {
       const currentBudgetHeader = await hakijaMuutoshakemusPaatosPage.paatoksetTekija()
-      expect(currentBudgetHeader).toEqual('Ratkaisija ja esittelijä')
+      expect(currentBudgetHeader).toEqual('Beslutsfattare och föredragande')
     })
 
     await svTest.step('lisätietoja päätöksestä title is shown', async () => {
       const currentBudgetHeader = await hakijaMuutoshakemusPaatosPage.lisatietojaTitle()
-      expect(currentBudgetHeader).toEqual('Lisätietoja päätöksestä')
+      expect(currentBudgetHeader).toEqual('Mer information om beslutet')
     })
 
     await svTest.step('budget change is mentioned in the info section', async () => {

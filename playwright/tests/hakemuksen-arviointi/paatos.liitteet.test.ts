@@ -109,7 +109,7 @@ test.extend({
       } = paatosPage.locators
       await expect(ratkaisijaLabel).toHaveText(/^Ratkaisija/)
       await expect(ratkaisijaPrefix).toHaveText('Ratkaisija:')
-      await expect(ratkaisijaSvPrefix).toHaveText('Ratkaisija:')
+      await expect(ratkaisijaSvPrefix).toHaveText('Beslutsfattare:')
       await expect(esittelijaPrefix).toHaveText('Esittelijä:')
       await expect(esittelijaSvPrefix).toHaveText('Föredragande:')
       await expect(ratkaisijaSv).toHaveValue('')

@@ -550,15 +550,15 @@
     },
     "lisatietoja-paatoksesta": {
       "fi": "Lisätietoja päätöksestä",
-      "sv": "Lisätietoja päätöksestä"
+      "sv": "Mer information om beslutet"
     },
     "ratkaisija-ja-esittelija": {
       "fi": "Ratkaisija ja esittelijä",
-      "sv": "Ratkaisija ja esittelijä"
+      "sv": "Beslutsfattare och föredragande"
     },
     "ratkaisija": {
       "fi": "Ratkaisija",
-      "sv": "Ratkaisija"
+      "sv": "Beslutsfattare"
     },
     "esittelija": {
       "fi": "Esittelijä",

@@ -50,7 +50,7 @@ Begäranden om redovisningar och andra meddelanden som riktas till projektet ski
 Mottagaren av understöd ska spara detta meddelande och länkarna som ingår i meddelandet.
 
 Vid behov ges närmare information av den person som angetts som kontaktperson i understödsbeslutet.
-Ajantasaiset yhteystiedot hakemuksenne käsittelijään löydätte tästä linkistä (SV): ${HAKIJA_URL}/avustushaku/${avustushakuID}/hakemus/${userKey}/yhteystiedot?lang=sv
+Aktuella kontaktuppgifter för understödsärendet hittar ni via följande länk: ${HAKIJA_URL}/avustushaku/${avustushakuID}/hakemus/${userKey}/yhteystiedot?lang=sv
 
 
 
@@ -80,7 +80,7 @@ fornamn.efternamn@oph.fi
       )
     })
     await test.step('lisätietoja päätöksestä title is shown', async () => {
-      await expect(hakijaPaatosPage.lisatietojaTitle).toHaveText('Lisätietoja päätöksestä')
+      await expect(hakijaPaatosPage.lisatietojaTitle).toHaveText('Mer information om beslutet')
     })
     await test.step('avustuslaji is in swedish', async () => {
       await expect(hakijaPaatosPage.avustuslajiTitle).toHaveText('Typ av statsunderstöd')

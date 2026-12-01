@@ -206,7 +206,7 @@ test('sends emails to correct contact and hakemus emails', async ({
     expect(email['to-address']).toEqual(expectedSentToAddresses)
     expect(email['reply-to']).toEqual(null)
     expect(email.formatted).toContain(
-      `Ajantasaiset yhteystiedot hakemuksenne käsittelijään löydätte tästä linkistä: ${yhteystiedotUrl}?lang=fi`
+      `Avustusasian ajantasaiset yhteystiedot löydätte tästä linkistä: ${yhteystiedotUrl}?lang=fi`
     )
     const sentEmailsList = await page.getByTestId('sent-emails')
     const sentEmails = await sentEmailsList.textContent()
@@ -215,7 +215,7 @@ test('sends emails to correct contact and hakemus emails', async ({
   await test.step('päätös email preview contains yhteystiedot link', async () => {
     await PaatosPage(page).navigateTo(avustushakuID)
     await expect(page.locator('.decision-email-content')).toContainText(
-      `Ajantasaiset yhteystiedot hakemuksenne käsittelijään löydätte tästä linkistä: ${yhteystiedotUrl}?lang=fi`
+      `Avustusasian ajantasaiset yhteystiedot löydätte tästä linkistä: ${yhteystiedotUrl}?lang=fi`
     )
   })
   const yhteystiedotContact = page.getByTestId('yhteystiedot-contact')
@@ -225,9 +225,7 @@ test('sends emails to correct contact and hakemus emails', async ({
     await expect(page.getByTestId('yhteystiedot-hanke')).toHaveText(answers.projectName ?? '')
     await expect(page.getByTestId('yhteystiedot-haku')).toHaveText(avustushakuName)
     await expect(page.getByTestId('yhteystiedot-asianumero')).not.toBeEmpty()
-    await expect(
-      page.getByRole('heading', { name: 'Lisätietoja hakemuksestanne antaa' })
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Yhteyshenkilö' })).toBeVisible()
     await expect(yhteystiedotContact).toContainText(ukotettuValmistelija)
     await expect(yhteystiedotContact).toContainText('Opetushallitus')
     await expect(yhteystiedotContact).not.toContainText('Valmistelija')
@@ -235,9 +233,7 @@ test('sends emails to correct contact and hakemus emails', async ({
   })
   await test.step('yhteystiedot is shown in swedish with lang=sv', async () => {
     await page.goto(`${yhteystiedotUrl}?lang=sv`)
-    await expect(
-      page.getByRole('heading', { name: 'Lisätietoja hakemuksestanne antaa (SV)' })
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kontaktperson' })).toBeVisible()
     await expect(yhteystiedotContact).toContainText(ukotettuValmistelija)
   })
   await test.step('yhteystiedot shows the new valmistelija after re-ukotus', async () => {
@@ -252,7 +248,7 @@ test('sends emails to correct contact and hakemus emails', async ({
     await page.goto(
       `${HAKIJA_URL}/avustushaku/${avustushakuID}/hakemus/tuntematon-user-key/yhteystiedot`
     )
-    await expect(page.getByText('Hakemusta ei löytynyt.')).toBeVisible()
+    await expect(page.getByText('Yhteystietoja ei löytynyt.')).toBeVisible()
     await expect(yhteystiedotContact).toBeHidden()
   })
   const hakujenHallintaPage = new HakujenHallintaPage(page)
