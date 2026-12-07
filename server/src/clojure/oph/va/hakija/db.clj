@@ -84,22 +84,40 @@
       (assoc (vec answers-value) existing-idx entry)
       (conj (vec answers-value) entry))))
 
+(defn- walk-form-fields [node]
+  (cons node (mapcat walk-form-fields (:children node))))
+
+(def ^:private address-field->organisation-contact-key
+  {"official-address"  :address
+   "official-postcode" :postal-number
+   "official-district" :city})
+
+(defn- address-field-writes
+  "Organisation address values for the address fields that the form has and
+   the hakija has not filled in. Unlike the other organisation-confirm
+   fields these stay editable, so an existing answer is never overwritten."
+  [answers organisation form]
+  (for [field (mapcat walk-form-fields (:content form))
+        :let [id (:id field)
+              value (get-in organisation [:contact (address-field->organisation-contact-key id)])]
+        :when (and (not (clojure.string/blank? value))
+                   (clojure.string/blank? (form-util/find-answer-value answers id)))]
+    [id value (:fieldType field)]))
+
 (defn- merge-organisation-answers
   "Returns a new :answers map with organisation-confirm fields upserted.
    answers is the full submission answers map with :value vector.
    owner-type may be nil; when nil, radioButton-0 is not written."
-  [answers organisation owner-type]
+  [answers organisation owner-type form]
   (let [writes (cond-> [["organization"                (:name organisation)            "textField"]
                         ["organization-email"          (:email organisation)           "emailField"]
                         ["business-id"                 (:organisation-id organisation) "finnishBusinessIdField"]
                         ["organization-postal-address" (:postal-address organisation)  "textArea"]]
-                 owner-type (conj ["radioButton-0" owner-type "radioButton"]))]
+                 owner-type (conj ["radioButton-0" owner-type "radioButton"])
+                 true (into (address-field-writes answers organisation form)))]
     (reduce (fn [acc [k v ft]] (update acc :value upsert-answer k v ft))
             answers
             writes)))
-
-(defn- walk-form-fields [node]
-  (cons node (mapcat walk-form-fields (:children node))))
 
 (defn- field-initial-value
   "Mirrors soresu-form FormStateLoop.determineInitialValue.
@@ -1030,7 +1048,7 @@
             form (form-db/get-form-tx tx form-id)
             submission (form-db/get-form-submission form-id (:form_submission_id hakemus))
             new-answers (-> (:answers submission)
-                            (merge-organisation-answers organisation owner-type)
+                            (merge-organisation-answers organisation owner-type form)
                             (merge-form-defaults form (:language hakemus)))
             updated-submission (:body (form-db/update-submission-tx! tx form-id (:id submission) new-answers))
             budget-totals (va-budget/calculate-totals-hakija new-answers avustushaku form)

@@ -57,3 +57,64 @@
 
     (testing "nil answers leave organizations unchanged"
       (is (= legacy (hakija-db/merge-legacy-roles legacy nil))))))
+
+(def ^:private merge-organisation-answers #'hakija-db/merge-organisation-answers)
+
+(def organisation
+  {:name "Akaan kaupunki"
+   :email "kirjaamo@akaa.fi"
+   :organisation-id "2050864-5"
+   :postal-address "PL 34 37801 AKAA"
+   :contact {:address "PL 34" :postal-number "37801" :city "AKAA"}})
+
+(defn- form-with-fields [& field-ids]
+  {:content [{:id "applicant-info"
+              :fieldClass "wrapperElement"
+              :fieldType "theme"
+              :children [{:id "applicant-fieldset"
+                          :fieldClass "wrapperElement"
+                          :fieldType "fieldset"
+                          :children (mapv (fn [id] {:id id :fieldClass "formField" :fieldType "textField"})
+                                          field-ids)}]}]})
+
+(defn- answer [answers key]
+  (first (filter #(= key (:key %)) (:value answers))))
+
+(deftest merge-organisation-answers-test
+  (testing "fills the address fields the form has"
+    (let [form (form-with-fields "official-address" "official-postcode" "official-district")
+          merged (merge-organisation-answers {:value []} organisation nil form)]
+      (is (= {:key "official-address" :value "PL 34" :fieldType "textField"}
+             (answer merged "official-address")))
+      (is (= "37801" (:value (answer merged "official-postcode"))))
+      (is (= "AKAA" (:value (answer merged "official-district"))))))
+
+  (testing "writes no answer for an address field the form does not have"
+    (let [form (form-with-fields "official-address")
+          merged (merge-organisation-answers {:value []} organisation nil form)]
+      (is (= "PL 34" (:value (answer merged "official-address"))))
+      (is (nil? (answer merged "official-postcode")))
+      (is (nil? (answer merged "official-district")))))
+
+  (testing "keeps an address the hakija has already given"
+    (let [form (form-with-fields "official-address" "official-postcode")
+          answers {:value [{:key "official-address" :value "Oma katu 1" :fieldType "textField"}]}
+          merged (merge-organisation-answers answers organisation nil form)]
+      (is (= "Oma katu 1" (:value (answer merged "official-address"))))
+      (is (= "37801" (:value (answer merged "official-postcode"))))))
+
+  (testing "writes no answer for address details the organisation lacks"
+    (let [form (form-with-fields "official-address" "official-postcode" "official-district")
+          without-address (assoc organisation :contact {:address nil :postal-number "" :city "AKAA"})
+          merged (merge-organisation-answers {:value []} without-address nil form)]
+      (is (nil? (answer merged "official-address")))
+      (is (nil? (answer merged "official-postcode")))
+      (is (= "AKAA" (:value (answer merged "official-district"))))
+      (is (nil? (answer (merge-organisation-answers {:value []} (dissoc organisation :contact) nil form)
+                        "official-address")))))
+
+  (testing "still writes the locked organisation fields"
+    (let [merged (merge-organisation-answers {:value []} organisation "kunta_kirkko" (form-with-fields))]
+      (is (= "Akaan kaupunki" (:value (answer merged "organization"))))
+      (is (= "PL 34 37801 AKAA" (:value (answer merged "organization-postal-address"))))
+      (is (= "kunta_kirkko" (:value (answer merged "radioButton-0")))))))

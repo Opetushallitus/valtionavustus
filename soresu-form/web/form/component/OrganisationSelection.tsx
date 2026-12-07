@@ -93,6 +93,7 @@ export function OrganisationSelection({ state, controller }: OrganisationSelecti
         email: selectedOrganisation.email,
         'organisation-id': selectedOrganisation['organisation-id'],
         'postal-address': postalAddress,
+        contact: selectedOrganisation.contact,
       },
     }
     HttpUtil.post(
