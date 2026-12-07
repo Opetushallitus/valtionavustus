@@ -112,7 +112,7 @@ const FormEditorPage = () => {
   }
 
   return (
-    <section>
+    <section style={{ paddingTop: 8 }}>
       {!varayhteyshenkiloResult['is-ok'] && (
         <ValidationContainer
           result={varayhteyshenkiloResult}
@@ -146,7 +146,7 @@ const FormEditorPage = () => {
         )}
         {banner}
       </ScrollAwareSticky>
-      <div dangerouslySetInnerHTML={mainHelp} />
+      <div style={{ marginTop: 8 }} dangerouslySetInnerHTML={mainHelp} />
       <div style={{ float: 'right' }}>
         <button className="btn btn-blue btn-sm" onClick={scrollToEditor}>
           JSON editoriin

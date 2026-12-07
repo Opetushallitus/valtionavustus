@@ -13,6 +13,10 @@
   top: 52px;
 }
 
+.validationContainer + .validationContainer {
+  margin-top: 8px;
+}
+
 .validationWarning {
   background-color: #fffae2;
   color: #956a14;
