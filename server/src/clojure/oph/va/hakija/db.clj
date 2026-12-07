@@ -92,15 +92,18 @@
    "official-postcode" :postal-number
    "official-district" :city})
 
+(def ^:private address-field-types #{"textField" "textArea"})
+
 (defn- address-field-writes
-  "Organisation address values for the address fields that the form has and
+  "Organisation address values for the form's text-type address fields that
    the hakija has not filled in. Unlike the other organisation-confirm
    fields these stay editable, so an existing answer is never overwritten."
   [answers organisation form]
   (for [field (mapcat walk-form-fields (:content form))
         :let [id (:id field)
               value (get-in organisation [:contact (address-field->organisation-contact-key id)])]
-        :when (and (not (clojure.string/blank? value))
+        :when (and (address-field-types (:fieldType field))
+                   (not (clojure.string/blank? value))
                    (clojure.string/blank? (form-util/find-answer-value answers id)))]
     [id value (:fieldType field)]))
 
