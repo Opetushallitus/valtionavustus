@@ -113,6 +113,16 @@
       (is (nil? (answer (merge-organisation-answers {:value []} (dissoc organisation :contact) nil form)
                         "official-address")))))
 
+  (testing "fills only text fields"
+    (let [form {:content [{:id "official-address" :fieldClass "formField" :fieldType "textArea"}
+                          {:id "official-postcode" :fieldClass "formField" :fieldType "textField"}
+                          {:id "official-district" :fieldClass "formField" :fieldType "dropdown"}]}
+          merged (merge-organisation-answers {:value []} organisation nil form)]
+      (is (= {:key "official-address" :value "PL 34" :fieldType "textArea"}
+             (answer merged "official-address")))
+      (is (= "37801" (:value (answer merged "official-postcode"))))
+      (is (nil? (answer merged "official-district")))))
+
   (testing "still writes the locked organisation fields"
     (let [merged (merge-organisation-answers {:value []} organisation "kunta_kirkko" (form-with-fields))]
       (is (= "Akaan kaupunki" (:value (answer merged "organization"))))
