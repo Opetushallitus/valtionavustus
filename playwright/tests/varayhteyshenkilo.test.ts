@@ -76,6 +76,24 @@ const test = defaultValues.extend<VarayhteyshenkiloFixtures>({
       await expect(formEditorPage.locators.lomakeWarning.first()).toHaveText(
         'Hakemukselta puuttuu 3 varayhteyshenkilön täyttöön tarvittavaa kenttää.'
       )
+      await test.step('notice about missing address fields lists the fields that can be autofilled', async () => {
+        await expect(formEditorPage.locators.addressFieldsWarning).toHaveText(
+          'Lomakkeesta puuttuu 3 osoitekenttää, jotka voidaan täyttää automaattisesti Y-tunnuksen perusteella.'
+        )
+        await formEditorPage.locators.addressFieldsWarningBtn.click()
+        await expect(formEditorPage.locators.lomakeWarningId).toHaveText([
+          'official-address',
+          'official-postcode',
+          'official-district',
+        ])
+        await expect(formEditorPage.locators.lomakeWarningLabel).toHaveText([
+          'Hakijaorganisaation postiosoite',
+          'Hakijaorganisaation postinumero',
+          'Hakijaorganisaation postitoimipaikka',
+        ])
+        await formEditorPage.locators.addressFieldsWarningBtn.click()
+        await expect(formEditorPage.locators.lomakeWarningId).toHaveCount(0)
+      })
       await formEditorPage.changeLomakeJson(lomakeJson)
       await expect(formEditorPage.locators.muutoshakuOk).toBeHidden()
       await formEditorPage.saveForm()

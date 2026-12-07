@@ -5,17 +5,32 @@ import { expect, Page, Response } from '@playwright/test'
 import { defaultValues } from '../../fixtures/defaultValues'
 import { HakijaAvustusHakuPage } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
+import { HakulomakePage } from '../../pages/virkailija/hakujen-hallinta/HakulomakePage'
+import { Field } from '../../utils/types'
 
 const AKAAN_KAUPUNKI_BUSINESS_ID = '2050864-5'
 const EXPECTED_ORGANIZATION_NAME = 'Akaan kaupunki'
 const EXPECTED_ORGANIZATION_EMAIL = 'hakija-1424884@oph.fi'
 const EXPECTED_ORGANIZATION_ADDRESS = 'PL 34 37801 AKAA'
+const EXPECTED_OFFICIAL_ADDRESS = 'PL 34'
+const EXPECTED_OFFICIAL_POSTCODE = '37801'
+const EXPECTED_OFFICIAL_DISTRICT = 'AKAA'
+const HAKIJA_OWN_ADDRESS = 'Akaantie 1'
 
 // Vaasa has separate finnish and swedish organisation details, so both are offered to the hakija
 const VAASAN_KAUPUNKI_BUSINESS_ID = '0209602-6'
 const EXPECTED_VAASA_FINNISH_NAME = 'Vaasan kaupunki'
 const EXPECTED_VAASA_SWEDISH_NAME = 'Vasa stad'
 const EXPECTED_VAASA_ORGANIZATION_EMAIL = 'hakija-8248263@oph.fi'
+const EXPECTED_VAASA_SWEDISH_ADDRESS = 'Kilontie 19'
+const EXPECTED_VAASA_SWEDISH_POSTCODE = '65101'
+const EXPECTED_VAASA_SWEDISH_DISTRICT = 'VASA'
+
+const addressFields: Field[] = [
+  { type: 'textField', fieldId: 'official-address' },
+  { type: 'textField', fieldId: 'official-postcode' },
+  { type: 'textField', fieldId: 'official-district' },
+]
 
 // valid business id format, but no organisation is found for it in either language
 const UNKNOWN_BUSINESS_ID = '1572860-0'
@@ -48,8 +63,11 @@ const test = defaultValues.extend<{
 
     const { avustushakuID } = await hakujenHallintaPage.createHakuWithLomakeJson(
       esimerkkiHakuWithContactDetails,
-      hakuProps
+      { ...hakuProps, hakemusFields: addressFields }
     )
+    await test.step('lomake with address fields shows no notice about missing address fields', async () => {
+      await expect(HakulomakePage(page).locators.addressFieldsWarning).toBeHidden()
+    })
     await hakujenHallintaPage.commonHakujenHallinta.switchToHaunTiedotTab()
 
     await hakujenHallintaPage.fillAvustushaku(hakuProps)
@@ -157,6 +175,27 @@ test('business ID prefill shows confirmation and fills organization details', as
     await expect(page.locator('#organization-postal-address')).toBeDisabled()
   })
 
+  await test.step('confirming prefills the address fields and leaves them editable', async () => {
+    await expect(page.locator('#official-address')).toHaveValue(EXPECTED_OFFICIAL_ADDRESS)
+    await expect(page.locator('#official-postcode')).toHaveValue(EXPECTED_OFFICIAL_POSTCODE)
+    await expect(page.locator('#official-district')).toHaveValue(EXPECTED_OFFICIAL_DISTRICT)
+    await expect(page.locator('#official-address')).toBeEnabled()
+    await expect(page.locator('#official-postcode')).toBeEnabled()
+    await expect(page.locator('#official-district')).toBeEnabled()
+  })
+
+  await test.step('hakija can change a prefilled address field', async () => {
+    await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' &&
+          /\/api\/avustushaku\/\d+\/hakemus\/[^/]+\/\d+$/.test(r.url()) &&
+          r.ok()
+      ),
+      page.locator('#official-address').fill(HAKIJA_OWN_ADDRESS),
+    ])
+  })
+
   await test.step('prefilled fields remain disabled after page refresh', async () => {
     await page.reload()
 
@@ -176,6 +215,15 @@ test('business ID prefill shows confirmation and fills organization details', as
     await expect(page.locator('#organization-email')).toBeDisabled()
     await expect(page.locator('#business-id')).toBeDisabled()
     await expect(page.locator('#organization-postal-address')).toBeDisabled()
+  })
+
+  await test.step("address fields keep the hakija's change and stay editable after page refresh", async () => {
+    await expect(page.locator('#official-address')).toHaveValue(HAKIJA_OWN_ADDRESS)
+    await expect(page.locator('#official-postcode')).toHaveValue(EXPECTED_OFFICIAL_POSTCODE)
+    await expect(page.locator('#official-district')).toHaveValue(EXPECTED_OFFICIAL_DISTRICT)
+    await expect(page.locator('#official-address')).toBeEnabled()
+    await expect(page.locator('#official-postcode')).toBeEnabled()
+    await expect(page.locator('#official-district')).toBeEnabled()
   })
 })
 
@@ -217,6 +265,9 @@ test('business ID prefill requires choosing between Finnish and Swedish organiza
     await expect(page.locator('#organization')).toHaveValue(EXPECTED_VAASA_SWEDISH_NAME)
     await expect(page.locator('#organization-email')).toHaveValue(EXPECTED_VAASA_ORGANIZATION_EMAIL)
     await expect(page.locator('#business-id')).toHaveValue(VAASAN_KAUPUNKI_BUSINESS_ID)
+    await expect(page.locator('#official-address')).toHaveValue(EXPECTED_VAASA_SWEDISH_ADDRESS)
+    await expect(page.locator('#official-postcode')).toHaveValue(EXPECTED_VAASA_SWEDISH_POSTCODE)
+    await expect(page.locator('#official-district')).toHaveValue(EXPECTED_VAASA_SWEDISH_DISTRICT)
   })
 })
 

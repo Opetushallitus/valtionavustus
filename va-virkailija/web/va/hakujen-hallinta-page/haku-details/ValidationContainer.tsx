@@ -14,7 +14,7 @@ const fieldLabels: Record<string, string> = {
   'textField-0': 'Yhteyshenkilön puhelinnumero',
 }
 
-interface WarningProps extends Pick<ValidationProps, 'result' | 'errorTexts'> {
+interface WarningProps extends Pick<ValidationProps, 'result' | 'errorTexts' | 'testId'> {
   controlDropdown: () => void
 }
 
@@ -45,7 +45,12 @@ const IconArrowDown = () => (
   </svg>
 )
 
-const Warning = ({ result, controlDropdown, errorTexts }: WarningProps) => {
+const Warning = ({
+  result,
+  controlDropdown,
+  errorTexts,
+  testId = 'validation-warning',
+}: WarningProps) => {
   const numberOfErrors = result['erroneous-fields'].length
   const warningText =
     numberOfErrors > 1
@@ -55,7 +60,7 @@ const Warning = ({ result, controlDropdown, errorTexts }: WarningProps) => {
         `Lomakkeesta puuttuu muutoshakemukselle tarpeellinen kenttä. Muutoshaku ei ole mahdollista.`
   return (
     <div className={`${styles.validationInfo} ${styles.validationWarningShadow}`}>
-      <span data-test-id="validation-warning">
+      <span data-test-id={testId}>
         <span className={styles.validationIconOk}>
           <IconExclamationMark />
         </span>
@@ -63,7 +68,7 @@ const Warning = ({ result, controlDropdown, errorTexts }: WarningProps) => {
       </span>
       <div
         className={styles.validationWarningButton}
-        data-test-id="validation-warning-button"
+        data-test-id={`${testId}-button`}
         onClick={controlDropdown}
       >
         <span className={styles.validationWarningButtonText}>Näytä lisätietoja</span>
@@ -132,6 +137,7 @@ interface ValidationProps {
   }
   avustushakuMuutoshakukelpoinen: boolean
   extraClasses?: string
+  testId?: string
 }
 
 let initialState = {
@@ -171,6 +177,7 @@ export const ValidationContainer = ({
   errorTexts,
   extraClasses = '',
   avustushakuMuutoshakukelpoinen,
+  testId,
 }: ValidationProps) => {
   const [state, setState] = useState(initialState)
   const colorClass = result['is-ok'] ? styles.validationOk : styles.validationWarning
@@ -183,7 +190,12 @@ export const ValidationContainer = ({
       {result['is-ok'] ? (
         <Ok avustushakuMuutoshakukelpoinen={avustushakuMuutoshakukelpoinen} />
       ) : (
-        <Warning result={result} controlDropdown={controlDropdown} errorTexts={errorTexts} />
+        <Warning
+          result={result}
+          controlDropdown={controlDropdown}
+          errorTexts={errorTexts}
+          testId={testId}
+        />
       )}
       {state.open && (
         <Dropdown result={result} avustushakuMuutoshakukelpoinen={avustushakuMuutoshakukelpoinen} />

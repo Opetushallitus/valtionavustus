@@ -151,4 +151,7 @@
   {:organisation {:name s/Str
                   :email s/Str
                   :organisation-id s/Str
-                  :postal-address s/Str}})
+                  :postal-address s/Str
+                  (s/optional-key :contact) {(s/optional-key :address) (s/maybe s/Str)
+                                             (s/optional-key :postal-number) (s/maybe s/Str)
+                                             (s/optional-key :city) (s/maybe s/Str)}}})

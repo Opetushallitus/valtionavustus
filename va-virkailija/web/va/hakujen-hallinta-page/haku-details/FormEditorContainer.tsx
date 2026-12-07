@@ -31,10 +31,17 @@ const trustedContact = {
     label: 'Varayhteyshenkilön puhelinnumero',
   },
 }
-const hasVarayhteyshenkiloFields = (formContent: Field[] = []): ValidationResult => {
-  const results = [trustedContact.name, trustedContact.email, trustedContact.phone].reduce<
-    Omit<ValidationResult, 'is-ok'>
-  >(
+const addressFields = [
+  { fieldId: 'official-address', label: 'Hakijaorganisaation postiosoite' },
+  { fieldId: 'official-postcode', label: 'Hakijaorganisaation postinumero' },
+  { fieldId: 'official-district', label: 'Hakijaorganisaation postitoimipaikka' },
+]
+
+const hasFields = (
+  formContent: Field[] = [],
+  fields: { fieldId: string; label: string }[]
+): ValidationResult => {
+  const results = fields.reduce<Omit<ValidationResult, 'is-ok'>>(
     (acc, { fieldId, label }) => {
       const foundField = FormUtil.findField(formContent, fieldId)
       if (foundField) {
@@ -71,7 +78,12 @@ const FormEditorPage = () => {
     environment['hakija-server'].url.fi + 'avustushaku/' + avustushaku.id + '/esikatselu?lang=fi'
   const previewUrlSv =
     environment['hakija-server'].url.sv + 'avustushaku/' + avustushaku.id + '/esikatselu?lang=sv'
-  const varayhteyshenkiloResult = hasVarayhteyshenkiloFields(formDraft?.content)
+  const varayhteyshenkiloResult = hasFields(formDraft?.content, [
+    trustedContact.name,
+    trustedContact.email,
+    trustedContact.phone,
+  ])
+  const addressFieldsResult = hasFields(formDraft?.content, addressFields)
   const onFormChange = ({ id: avustushakuId }: VirkailijaAvustushaku, newDraft: Form) => {
     dispatch(formUpdated({ avustushakuId, newForm: newDraft }))
     dispatch(
@@ -110,6 +122,19 @@ const FormEditorPage = () => {
             multiple: (numberOfErrors) =>
               `Hakemukselta puuttuu ${numberOfErrors} varayhteyshenkilön täyttöön tarvittavaa kenttää.`,
           }}
+        />
+      )}
+      {!addressFieldsResult['is-ok'] && (
+        <ValidationContainer
+          result={addressFieldsResult}
+          avustushakuMuutoshakukelpoinen={avustushaku.muutoshakukelpoinen}
+          errorTexts={{
+            single:
+              'Lomakkeesta puuttuu osoitekenttä, joka voidaan täyttää automaattisesti Y-tunnuksen perusteella.',
+            multiple: (numberOfErrors) =>
+              `Lomakkeesta puuttuu ${numberOfErrors} osoitekenttää, jotka voidaan täyttää automaattisesti Y-tunnuksen perusteella.`,
+          }}
+          testId="address-fields-warning"
         />
       )}
       <ScrollAwareSticky>
