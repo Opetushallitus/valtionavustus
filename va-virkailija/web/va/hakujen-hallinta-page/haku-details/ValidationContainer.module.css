@@ -69,7 +69,14 @@
   font-weight: bold;
 }
 
+.validationWarningContent {
+  display: flex;
+  align-items: center;
+}
+
 .validationWarningButton {
+  flex-shrink: 0;
+  margin-left: 13px;
   cursor: pointer;
 }
 

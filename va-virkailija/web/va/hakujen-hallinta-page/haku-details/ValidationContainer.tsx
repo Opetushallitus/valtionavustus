@@ -60,7 +60,7 @@ const Warning = ({
         `Lomakkeesta puuttuu muutoshakemukselle tarpeellinen kenttä. Muutoshaku ei ole mahdollista.`
   return (
     <div className={`${styles.validationInfo} ${styles.validationWarningShadow}`}>
-      <span data-test-id={testId}>
+      <span className={styles.validationWarningContent} data-test-id={testId}>
         <span className={styles.validationIconOk}>
           <IconExclamationMark />
         </span>

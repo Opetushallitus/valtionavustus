@@ -41,7 +41,7 @@ import { OtantatarkastusBackfillModal } from './OtantatarkastusBackfillModal'
 
 const painopistealueidenJulkaisuvirheenTekstit = {
   single:
-    'Avustushaun julkaiseminen ei ole mahdollista. Lisää vähintään yksi painopistealue, jolla on nimi suomeksi tai ruotsiksi, TAI poista painopistealuekysymys hakulomakkeelta.',
+    'Avustushaun julkaiseminen ei ole mahdollista. Lisää vähintään yksi painopistealue, jolla on nimi suomeksi tai ruotsiksi, tai poista painopistealuekysymys hakulomakkeelta.',
 }
 
 const yhteystietojenJulkaisuvirheenTekstit = {
