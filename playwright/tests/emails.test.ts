@@ -15,6 +15,7 @@ import { HakijaMuutoshakemusPage } from '../pages/hakija/hakijaMuutoshakemusPage
 import { HakemustenArviointiPage } from '../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { PaatosPage } from '../pages/virkailija/hakujen-hallinta/PaatosPage'
 import { expectIsFinnishOphEmail } from '../utils/email-signature'
+import { prod2020Hakulomake } from '../fixtures/hakulomakkeet'
 
 selectors.setTestIdAttribute('data-test-id')
 
@@ -40,6 +41,7 @@ const trustedContact = {
 }
 
 const test = muutoshakemusTest.extend({
+  hakulomake: prod2020Hakulomake,
   answers: async ({}, use) => {
     await use({
       contactPersonEmail,

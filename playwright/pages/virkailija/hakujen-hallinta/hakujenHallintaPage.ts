@@ -343,12 +343,18 @@ export class HakujenHallintaPage {
     lomakeJson: string,
     hakuProps: HakuProps
   ): Promise<{ avustushakuID: number }> {
-    const avustushakuID = await this.copyEsimerkkihaku()
-    await this.fillAvustushaku(hakuProps)
-
     const formJson = hakuProps.hakemusFields.length
       ? addFieldsToHakemusJson(lomakeJson, hakuProps.hakemusFields)
       : lomakeJson
+    const avustushakuID = await this.copyEsimerkkihaku()
+    await this.fillAvustushaku(hakuProps)
+    if (formJson.includes('vaFocusAreas')) {
+      await HaunTiedotPage(this.page).addPainopistealue({
+        fi: 'Oppimisen tuki',
+        sv: 'Stöd för lärande',
+      })
+    }
+
     // Seed through the API: filling large JSON fixtures also renders the entire visual editor.
     await this.page.request.post(`${VIRKAILIJA_URL}/api/avustushaku/${avustushakuID}/form`, {
       data: JSON.parse(formJson),
@@ -375,8 +381,11 @@ export class HakujenHallintaPage {
     })
   }
 
-  async createMuutoshakemusEnabledHaku(hakuProps: HakuProps) {
-    const avustushakuID = await this.createUnpublishedMuutoshakemusEnabledHaku(hakuProps)
+  async createMuutoshakemusEnabledHaku(hakuProps: HakuProps, hakulomake: string) {
+    const avustushakuID = await this.createUnpublishedMuutoshakemusEnabledHaku(
+      hakuProps,
+      hakulomake
+    )
     const haunTiedotPage = await this.commonHakujenHallinta.switchToHaunTiedotTab()
     await haunTiedotPage.publishAvustushaku()
     return avustushakuID
@@ -393,15 +402,8 @@ export class HakujenHallintaPage {
     await this.page.click(`label[for="${radioId}"]`)
     await this.waitForSave()
   }
-  async createUnpublishedMuutoshakemusEnabledHaku(hakuProps: HakuProps) {
-    const muutoshakemusEnabledHakuLomakeJson = await fs.readFile(
-      path.join(__dirname, '../../../fixtures/prod.hakulomake.json'),
-      'utf8'
-    )
-    const { avustushakuID } = await this.createHakuWithLomakeJson(
-      muutoshakemusEnabledHakuLomakeJson,
-      hakuProps
-    )
+  async createUnpublishedMuutoshakemusEnabledHaku(hakuProps: HakuProps, hakulomake: string) {
+    const { avustushakuID } = await this.createHakuWithLomakeJson(hakulomake, hakuProps)
     await this.commonHakujenHallinta.switchToHaunTiedotTab()
     return avustushakuID
   }

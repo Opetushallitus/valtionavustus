@@ -7,6 +7,7 @@ import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arvio
 import { getHakemusSubmitted, waitUntilMinEmails } from '../../utils/emails'
 import { HAKIJA_URL, swedishAnswers } from '../../utils/constants'
 import { Answers } from '../../utils/types'
+import { prod2026Hakulomake } from '../../fixtures/hakulomakkeet'
 
 async function expectReadOnly(page: Page) {
   await expect(page.locator('div.soresu-preview')).toBeVisible()
@@ -27,7 +28,10 @@ test('esikatselu shows submitted hakemus read-only and is linked from email and 
   expectToBeDefined(userCache)
   expectToBeDefined(answers.projectName)
   const hakujenHallintaPage = new HakujenHallintaPage(page)
-  const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(hakuProps)
+  const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(
+    hakuProps,
+    prod2026Hakulomake
+  )
   const hakijaPage = HakijaAvustusHakuPage(page)
 
   await hakijaPage.navigate(avustushakuID, answers.lang)
@@ -79,7 +83,10 @@ swedishTest(
     expectToBeDefined(userCache)
     expectToBeDefined(answers.projectName)
     const hakujenHallintaPage = new HakujenHallintaPage(page)
-    const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(hakuProps)
+    const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(
+      hakuProps,
+      prod2026Hakulomake
+    )
     const hakijaPage = HakijaAvustusHakuPage(page)
 
     await hakijaPage.navigate(avustushakuID, answers.lang)

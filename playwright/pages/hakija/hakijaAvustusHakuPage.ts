@@ -8,6 +8,30 @@ import { Budget, fillBudget } from '../../utils/budget'
 import { Answers, Signatory, TrustedContact } from '../../utils/types'
 import { getNormalizedHakemus } from '../../utils/hakemus'
 import { HakijaHakemusMuokkausPage } from './hakijaHakemusMuokkausPage'
+import { prod2026HakulomakeJson } from '../../fixtures/hakulomakkeet'
+
+export const defaultTrustedContact: TrustedContact = {
+  name: 'Ville Varayhteyshenkilö',
+  email: 'ville.vara@example.com',
+  phone: '0405955959',
+}
+
+type LomakeField = {
+  id: string
+  fieldType: string
+  required?: boolean
+  children?: LomakeField[]
+}
+
+const prod2026Content: LomakeField[] = prod2026HakulomakeJson.content
+const prod2026HankesuunnitelmaFieldIds = (
+  prod2026Content.find(({ id }) => id === 'project-plan')?.children ?? []
+)
+  .filter(
+    ({ id, fieldType, required }) =>
+      fieldType === 'textArea' && required && id !== 'project-nutshell'
+  )
+  .map(({ id }) => id)
 
 export function HakijaAvustusHakuPage(page: Page) {
   const locators = {
@@ -90,18 +114,18 @@ export function HakijaAvustusHakuPage(page: Page) {
     return HakijaHakemusMuokkausPage(page, lang)
   }
 
-  async function selectFromDropdown(index: number, text: string) {
-    await page.locator(`#koodistoField-${index}_input`).getByRole('textbox').fill(text)
+  async function selectFromDropdown(fieldId: string, text: string) {
+    await page.locator(`#${fieldId}_input`).getByRole('textbox').fill(text)
     await page.press('body', 'ArrowDown')
     await page.press('body', 'Enter')
   }
 
   async function selectMaakuntaFromDropdown(text: string) {
-    await selectFromDropdown(1, text)
+    await selectFromDropdown('koodistoField-1', text)
   }
 
-  async function selectKotikuntaFromDropdown(text: string) {
-    await selectFromDropdown(0, text)
+  async function selectKotikuntaFromDropdown(text: string, fieldId = 'koodistoField-0') {
+    await selectFromDropdown(fieldId, text)
   }
 
   async function waitForEditSaved() {
@@ -180,28 +204,26 @@ export function HakijaAvustusHakuPage(page: Page) {
     }
   }
 
-  async function fillMuutoshakemusEnabledHakemus(answers: Answers, beforeSubmitFn?: () => void) {
-    const lang = answers.lang || 'fi'
+  async function ensureChecked(inputId: string) {
+    if (!(await page.locator(`[id='${inputId}']`).isChecked())) {
+      await page.click(`[for='${inputId}']`)
+    }
+  }
 
-    const getSignatoriesOrDefault = () => {
-      if (!answers.signatories || answers.signatories.length < 1) {
-        return [
-          {
-            name: 'Erkki Esimerkki',
-            email: answers.contactPersonEmail,
-          },
-        ]
-      }
-
-      return answers.signatories
+  const getSignatoriesOrDefault = (answers: Answers) => {
+    if (!answers.signatories || answers.signatories.length < 1) {
+      return [
+        {
+          name: 'Erkki Esimerkki',
+          email: answers.contactPersonEmail,
+        },
+      ]
     }
 
-    await fillSignatories(getSignatoriesOrDefault())
+    return answers.signatories
+  }
 
-    if (answers.trustedContact) {
-      await fillTrustedContact(answers.trustedContact)
-    }
-
+  async function selectKuntaOwnerType(lang: 'fi' | 'sv') {
     const kuntaRadio = page.locator('#radioButton-0\\.radio\\.0')
     if (!(await kuntaRadio.isChecked())) {
       await page
@@ -212,6 +234,66 @@ export function HakijaAvustusHakuPage(page: Page) {
         )
         .click()
     }
+  }
+
+  async function fillProd2026Fields(answers: Answers) {
+    const lang = answers.lang || 'fi'
+
+    await ensureChecked('applicant-instructions-confirmation.radio.0')
+    await fillSignatories(getSignatoriesOrDefault(answers))
+    await fillTrustedContact(answers.trustedContact ?? defaultTrustedContact)
+    await page.fill('#official-address', 'Hakaniemenranta 6')
+    await page.fill('#official-postcode', '00530')
+    await page.fill('#official-district', 'Helsinki')
+    await selectKuntaOwnerType(lang)
+    await page.click("[id='koodistoField-1_input']")
+    await selectMaakuntaFromDropdown(lang === 'fi' ? 'Kainuu' : 'Åland')
+    await selectKotikuntaFromDropdown(
+      lang === 'fi' ? 'Sotkamo' : 'Mariehamn',
+      'avustushakemusAlueKunnat'
+    )
+    await locators.form.bank.iban.fill('FI95 6682 9530 0087 65')
+    await locators.form.bank.bic.fill('OKOYFIHH')
+    await ensureChecked('declaration-signatories.radio.0')
+    await ensureChecked('declaration-sanctions.radio.0')
+    if (answers.projectName) {
+      await tryToFillProjectName(answers.projectName)
+    }
+    await ensureLanguageSelected(lang)
+    await ensureChecked('combined-effort.radio.1')
+    await ensureChecked('focus-areas.checkbox.0')
+    await page.fill(
+      "[id='project-description.project-description-1.goal']",
+      'Tarvitsemme kuutio tonneittain rahaa jotta voimme kylpeä siinä.'
+    )
+    await page.fill(
+      "[id='project-description.project-description-1.activity']",
+      'Kylvemme rahassa ja rahoitamme rahapuita.'
+    )
+    await page.fill(
+      "[id='project-description.project-description-1.result']",
+      'Koko budjetti käytetään ja lisää aiotaan hakea.'
+    )
+    for (const fieldId of prod2026HankesuunnitelmaFieldIds) {
+      await page.fill(`#${fieldId}`, 'Hanke vaikuttaa ylempään ja keskikorkeaan johtoportaaseen.')
+    }
+    await page.fill('#project-nutshell', 'Projekti pähkinänkuoressa')
+    await ensureChecked('vat-included.radio.0')
+    await page.fill("[id='personnel-costs-row.description']", 'Pieninä seteleinä kiitos.')
+    await page.fill("[id='personnel-costs-row.amount']", '6942066')
+    await page.fill("[id='self-financing-amount']", '1')
+  }
+
+  async function fillProd2020Fields(answers: Answers) {
+    const lang = answers.lang || 'fi'
+
+    await fillSignatories(getSignatoriesOrDefault(answers))
+
+    if (answers.trustedContact) {
+      await fillTrustedContact(answers.trustedContact)
+    }
+
+    await selectKuntaOwnerType(lang)
 
     await page.click("[id='koodistoField-1_input']")
     await selectMaakuntaFromDropdown(lang === 'fi' ? 'Kainuu' : 'Åland')
@@ -253,6 +335,17 @@ export function HakijaAvustusHakuPage(page: Page) {
     await page.fill("[id='personnel-costs-row.description']", 'Pieninä seteleinä kiitos.')
     await page.fill("[id='personnel-costs-row.amount']", '6942066')
     await page.fill("[id='self-financing-amount']", '1')
+  }
+
+  async function fillMuutoshakemusEnabledHakemus(answers: Answers, beforeSubmitFn?: () => void) {
+    await page.locator("[id='signatories-fieldset-1.name']").waitFor()
+    const isProd2026Lomake =
+      (await page.locator("[id='applicant-instructions-confirmation.radio.0']").count()) > 0
+    if (isProd2026Lomake) {
+      await fillProd2026Fields(answers)
+    } else {
+      await fillProd2020Fields(answers)
+    }
 
     if (answers.hakemusFields?.length) {
       await Promise.all(

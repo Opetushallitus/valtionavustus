@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test'
 import moment from 'moment'
 import { defaultValues } from '../../fixtures/defaultValues'
-import form from '../../fixtures/prod.hakulomake.json'
+import { prod2026Hakulomake } from '../../fixtures/hakulomakkeet'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { HaunTiedotPage } from '../../pages/virkailija/hakujen-hallinta/HaunTiedotPage'
 import { VIRKAILIJA_URL } from '../../utils/constants'
@@ -11,10 +11,7 @@ const test = defaultValues.extend<{ editingHaku: number }>({
   editingHaku: async ({ page, hakuProps, userCache }, use) => {
     expect(userCache).toBeDefined()
     const hallinta = new HakujenHallintaPage(page)
-    const { avustushakuID } = await hallinta.createHakuWithLomakeJson(
-      JSON.stringify(form),
-      hakuProps
-    )
+    const { avustushakuID } = await hallinta.createHakuWithLomakeJson(prod2026Hakulomake, hakuProps)
     const details = await hallinta.commonHakujenHallinta.switchToHaunTiedotTab()
     await details.common.waitForAvustushakuReady()
     await details.setStartDate(moment().subtract(1, 'year'))

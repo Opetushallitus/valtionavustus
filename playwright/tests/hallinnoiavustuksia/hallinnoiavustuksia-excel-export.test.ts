@@ -4,7 +4,7 @@ import { twoAcceptedHakemusTest } from '../../fixtures/twoHakemusTest'
 import { downloadHallinnoiAvustuksiaExcel } from '../../utils/downloadExcel'
 import { expectToFindRowWithValuesInSheet, SheetRow } from '../../utils/sheet'
 import { JotpaTest } from '../../fixtures/JotpaTest'
-import muutoshakemusEnabledHakuLomakeJson from '../../fixtures/prod.hakulomake.json'
+import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
 import moment from 'moment'
 import { swedishAnswers } from '../../utils/constants'
 
@@ -109,7 +109,7 @@ ophTest.describe('OPH', () => {
 })
 
 const Jotpa = JotpaTest.extend<{ hakulomake: string }>({
-  hakulomake: JSON.stringify(muutoshakemusEnabledHakuLomakeJson),
+  hakulomake: prod2020Hakulomake,
   answers: swedishAnswers,
   hakuProps: ({ hakuProps }, use) =>
     use({

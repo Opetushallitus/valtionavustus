@@ -11,6 +11,9 @@ import {
 } from '../../../utils/emails'
 import { VIRKAILIJA_URL } from '../../../utils/constants'
 import { isSetupScenario, printSetupLinks } from '../../../utils/setupLinks'
+import { prod2020Hakulomake } from '../../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 const CURRENT_ORG_EMAIL = 'hakija-1424884@oph.fi'
 

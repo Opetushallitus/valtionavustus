@@ -10,6 +10,9 @@ import { createJotpaCodes } from '../../fixtures/JotpaTest'
 import { VIRKAILIJA_URL } from '../../utils/constants'
 import { HakijaPaatosPage } from '../../pages/hakija/HakijaPaatosPage'
 import { setPaatosTemplateVersion } from '../../utils/hakemus'
+import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 async function downloadPdfFromLocator(locator: Locator): Promise<Blob> {
   const downloadPromise = locator.page().waitForEvent('download')

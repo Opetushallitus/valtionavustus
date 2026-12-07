@@ -1,7 +1,7 @@
 import { KoodienhallintaPage } from '../pages/virkailija/koodienHallintaPage'
 import { randomString } from '../utils/random'
 import { muutoshakemusTest } from './muutoshakemusTest'
-import muutoshakemusEnabledHakuLomakeJson from './prod.hakulomake.json'
+import { prod2020HakulomakeJson } from './hakulomakkeet'
 import { Answers } from '../utils/types'
 import { answers, dummyPdfPath, swedishAnswers } from '../utils/constants'
 import type { Page } from '@playwright/test'
@@ -49,8 +49,8 @@ const requiredAttachmentField = {
 }
 
 const hakulomakeWithOneRequiredAttachment = {
-  ...muutoshakemusEnabledHakuLomakeJson,
-  content: [...muutoshakemusEnabledHakuLomakeJson.content, requiredAttachmentField],
+  ...prod2020HakulomakeJson,
+  content: [...prod2020HakulomakeJson.content, requiredAttachmentField],
 }
 
 const edellisenTilikaudenTuloslaskelmaTaseAttachment = {

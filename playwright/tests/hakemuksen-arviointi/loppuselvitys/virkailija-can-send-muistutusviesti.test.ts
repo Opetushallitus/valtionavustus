@@ -5,6 +5,9 @@ import { getLoppuselvitysMuistutusviestiEmails, waitUntilMinEmails } from '../..
 import moment from 'moment'
 import { HAKIJA_URL } from '../../../utils/constants'
 import { LoppuselvitysPage } from '../../../pages/virkailija/hakujen-hallinta/LoppuselvitysPage'
+import { prod2020Hakulomake } from '../../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 test('virkailija can send muistutusviesti for loppuselvitys', async ({
   page,

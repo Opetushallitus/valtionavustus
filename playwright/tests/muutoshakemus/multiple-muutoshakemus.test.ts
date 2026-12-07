@@ -6,6 +6,9 @@ import { MuutoshakemusValues } from '../../utils/types'
 import moment from 'moment/moment'
 import { navigate } from '../../utils/navigate'
 import { createMuutoshakemusTab } from '../../pages/virkailija/hakemusten-arviointi/MuutoshakemusTab'
+import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 const muutoshakemus1: MuutoshakemusValues = {
   jatkoaika: moment(new Date()).add(2, 'months').add(1, 'days').locale('fi'),
@@ -36,6 +39,13 @@ test('multiple muutoshakemus', async ({ page, acceptedHakemus: { hakemusID }, av
   await test.step('send muutoshakemus #1', async () => {
     const hakijaMuutoshakemusPage = new HakijaMuutoshakemusPage(page)
     await hakijaMuutoshakemusPage.navigate(hakemusID)
+    await test.step('varayhteyshenkilö fields are not shown when the hakemus has none', async () => {
+      const locators = hakijaMuutoshakemusPage.locators()
+      await expect(locators.contactPersonEmail).toBeVisible()
+      await expect(locators.trustedContact.name).toBeHidden()
+      await expect(locators.trustedContact.email).toBeHidden()
+      await expect(locators.trustedContact.phone).toBeHidden()
+    })
     await hakijaMuutoshakemusPage.fillJatkoaikaValues(muutoshakemus1)
     await hakijaMuutoshakemusPage.sendMuutoshakemus(true)
   })

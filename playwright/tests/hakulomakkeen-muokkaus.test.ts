@@ -11,7 +11,7 @@ import { VIRKAILIJA_URL } from '../utils/constants'
 
 defaultValues('Editing hakulomake', async ({ page, hakuProps }) => {
   const puuttuvaYhteyshenkilonNimiJson = await readFile(
-    path.join(__dirname, '../fixtures/prod.hakulomake.json'),
+    path.join(__dirname, '../fixtures/prod-2020.hakulomake.json'),
     { encoding: 'utf8' }
   )
   const hakujenHallinta = new HakujenHallintaPage(page)

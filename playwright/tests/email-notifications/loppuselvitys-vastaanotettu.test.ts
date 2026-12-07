@@ -8,6 +8,7 @@ import {
 } from '../../utils/emails'
 import { selvitysTest as test } from '../../fixtures/selvitysTest'
 import { HAKIJA_URL } from '../../utils/constants'
+import { defaultTrustedContact } from '../../pages/hakija/hakijaAvustusHakuPage'
 
 test('loppuselvitys submitted notification is sent', async ({
   page,
@@ -18,7 +19,11 @@ test('loppuselvitys submitted notification is sent', async ({
   expect(loppuselvitysFormFilled)
   const emails = await waitUntilMinEmails(getLoppuselvitysSubmittedNotificationEmails, 1, hakemusID)
   const email = lastOrFail(emails)
-  expect(email['to-address']).toEqual(['erkki.esimerkki@example.com', 'hakija-1424884@oph.fi'])
+  expect(email['to-address']).toEqual([
+    'erkki.esimerkki@example.com',
+    defaultTrustedContact.email,
+    'hakija-1424884@oph.fi',
+  ])
   expect(email.subject).toEqual('Loppuselvityksenne on vastaanotettu')
   const { 'register-number': registerNumber } = await getHakemusTokenAndRegisterNumber(hakemusID)
   expect(email.formatted).toContain(`Hyvä vastaanottaja,
