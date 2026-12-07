@@ -3,6 +3,7 @@ import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hak
 import { HakijaAvustusHakuPage } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { Locator, Page, expect } from '@playwright/test'
 import { expectToBeDefined } from '../../utils/util'
+import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
 
 const typeValueInFieldAndExpectValidationError = async ({
   page,
@@ -49,7 +50,10 @@ test('can add and validate different fields', async ({
   expectToBeDefined(userCache)
   const hakujenHallintaPage = new HakujenHallintaPage(page)
   const haunTiedotPage = await hakujenHallintaPage.navigate(1)
-  const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(hakuProps)
+  const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(
+    hakuProps,
+    prod2020Hakulomake
+  )
   await haunTiedotPage.setAvustushakuInDraftState()
   const hakulomakePage = await hakujenHallintaPage.commonHakujenHallinta.switchToHakulomakeTab()
   const decimalField = {

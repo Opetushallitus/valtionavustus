@@ -4,7 +4,7 @@ import { HakujenHallintaPage } from '../../../pages/virkailija/hakujen-hallinta/
 import { HakemustenArviointiPage } from '../../../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { HakijaAvustusHakuPage } from '../../../pages/hakija/hakijaAvustusHakuPage'
 import { Answers } from '../../../utils/types'
-import muutoshakemusEnabledHakuLomakeJson from '../../../fixtures/prod.hakulomake.json'
+import { prod2026Hakulomake } from '../../../fixtures/hakulomakkeet'
 
 const APPLICATION_COUNT = 25
 
@@ -19,7 +19,7 @@ const manyApplicationsTest = defaultValues.extend<{
     const hakujenHallintaPage = new HakujenHallintaPage(page)
     const avustushakuID = await hakujenHallintaPage.createPublishedAvustushaku(
       hakuProps,
-      JSON.stringify(muutoshakemusEnabledHakuLomakeJson)
+      prod2026Hakulomake
     )
     await use(avustushakuID)
   },

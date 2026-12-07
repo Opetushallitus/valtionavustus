@@ -17,6 +17,9 @@ import { swedishAnswers, VIRKAILIJA_URL } from '../../../utils/constants'
 import { setHakemusOrganization } from '../../../utils/hakemus'
 import { Answers } from '../../../utils/types'
 import { expectIsFinnishOphEmail } from '../../../utils/email-signature'
+import { prod2020Hakulomake } from '../../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 test.extend<{ answers: Answers }>({
   answers: swedishAnswers,

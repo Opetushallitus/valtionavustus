@@ -118,6 +118,31 @@ export const HaunTiedotPage = (page: Page) => {
     await common.waitForSave()
   }
 
+  async function addPainopistealue(nimi: { fi: string; sv: string }) {
+    await expect(locators.painopistealueet.addButton).toBeVisible()
+    const index = await locators.painopistealueet.table.locator('textarea[id$="-fi"]').count()
+    const waitForSavedPainopistealue = (expected: { fi: string; sv: string }) =>
+      page.waitForResponse((resp) => {
+        if (!/\/api\/avustushaku\/\d+$/.test(resp.url())) return false
+        if (resp.request().method() !== 'POST' || !resp.ok()) return false
+        const saved = resp.request().postDataJSON()?.content?.['focus-areas']?.items?.[index]
+        return saved?.fi === expected.fi && saved?.sv === expected.sv
+      })
+    await Promise.all([
+      waitForSavedPainopistealue({ fi: '', sv: '' }),
+      locators.painopistealueet.addButton.click(),
+    ])
+    await common.waitForSave()
+    await Promise.all([
+      waitForSavedPainopistealue(nimi),
+      (async () => {
+        await locators.painopistealueet.input(index, 'fi').fill(nimi.fi)
+        await locators.painopistealueet.input(index, 'sv').fill(nimi.sv)
+      })(),
+    ])
+    await common.waitForSave()
+  }
+
   async function publishAvustushaku() {
     await changeStatus('published')
   }
@@ -265,6 +290,7 @@ export const HaunTiedotPage = (page: Page) => {
   return {
     common,
     locators,
+    addPainopistealue,
     publishAvustushaku,
     setAvustushakuInDraftState,
     resolveAvustushaku,

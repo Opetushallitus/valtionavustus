@@ -3,6 +3,7 @@ import { HakijaAvustusHakuPage } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { expect } from '@playwright/test'
 import { expectToBeDefined } from '../../utils/util'
+import { prod2026Hakulomake } from '../../fixtures/hakulomakkeet'
 const YTunnusNotFoundFromTilastokeskus = '0187690-1'
 
 defaultValues(
@@ -14,7 +15,10 @@ defaultValues(
     // Note: createMuutoshakemusEnabledHaku already publishes the haku
     const hakujenHallintaPage = new HakujenHallintaPage(page)
     await hakujenHallintaPage.navigate(1)
-    const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(hakuProps)
+    const avustushakuID = await hakujenHallintaPage.createMuutoshakemusEnabledHaku(
+      hakuProps,
+      prod2026Hakulomake
+    )
 
     // Navigate to hakija form and fill in business ID to dismiss the modal
     const hakijaAvustusHakuPage = HakijaAvustusHakuPage(page)

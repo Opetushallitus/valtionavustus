@@ -17,6 +17,7 @@ import { muutoshakemusTest as test } from '../../fixtures/muutoshakemusTest'
 import { MuutoshakemusValues } from '../../utils/types'
 import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { HakijaMuutoshakemusPage } from '../../pages/hakija/hakijaMuutoshakemusPage'
+import { defaultTrustedContact } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { randomString } from '../../utils/random'
 import { setupBreakpoint } from '../../utils/setupLinks'
 import * as xlsx from 'xlsx'
@@ -45,12 +46,14 @@ const expectYhteyshenkiloColumns = (
   }
 ) => {
   const sheet = workbook.Sheets['Hakemuksien vastaukset']
-  expect(sheet.L1.v).toEqual('Yhteyshenkilö')
-  expect(sheet.L2.v).toEqual(name)
-  expect(sheet.M1.v).toEqual('Sähköposti')
-  expect(sheet.M2.v).toEqual(email)
-  expect(sheet.N1.v).toEqual('Puhelinumero')
-  expect(sheet.N2.v).toEqual(phone)
+  const [headers, values] = xlsx.utils.sheet_to_json<string[]>(sheet, { header: 1 })
+  const column = headers.indexOf('Yhteyshenkilön nimi')
+  expect(headers.slice(column, column + 3)).toEqual([
+    'Yhteyshenkilön nimi',
+    'Yhteyshenkilön sähköpostiosoite',
+    'Yhteyshenkilön puhelinnumero',
+  ])
+  expect(values.slice(column, column + 3)).toEqual([name, email, phone])
 }
 
 test('When muutoshakemus enabled haku has been published, a hakemus has been submitted, and päätös has been sent', async ({
@@ -149,10 +152,10 @@ test('When muutoshakemus enabled haku has been published, a hakemus has been sub
     await expect(locators.contactPersonEmail).not.toHaveClass(/error/)
     await expect(locators.sendMuutospyyntoButton).toBeEnabled()
   })
-  await test.step('varayhteyshenkilö fields should not be shown (as its not in the form)', async () => {
-    await expect(locators.trustedContact.name).toBeHidden()
-    await expect(locators.trustedContact.email).toBeHidden()
-    await expect(locators.trustedContact.phone).toBeHidden()
+  await test.step('varayhteyshenkilö fields are prefilled from the hakemus', async () => {
+    await expect(locators.trustedContact.name).toHaveValue(defaultTrustedContact.name)
+    await expect(locators.trustedContact.email).toHaveValue(defaultTrustedContact.email)
+    await expect(locators.trustedContact.phone).toHaveValue(defaultTrustedContact.phone)
   })
 
   await test.step('submit muutoshakemus #1', async () => {

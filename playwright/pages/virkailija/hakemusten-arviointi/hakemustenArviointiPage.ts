@@ -1,4 +1,4 @@
-import { expect, Locator, Page } from '@playwright/test'
+import { expect, Locator, Page, Request } from '@playwright/test'
 
 import { navigate } from '../../../utils/navigate'
 import {
@@ -247,11 +247,19 @@ export class HakemustenArviointiPage {
   }
 
   async selectHakemusFromList(rowText: string) {
-    const hakemusDataLoaded = this.page.waitForResponse(
+    const hakemusDataRequests: Request[] = []
+    const collectRequest = (request: Request) => hakemusDataRequests.push(request)
+    this.page.on('request', collectRequest)
+    const projectLoaded = this.page.waitForResponse(
       (resp) => resp.url().endsWith('/project') && resp.ok()
     )
     await this.page.click(`text=${rowText}`)
-    await hakemusDataLoaded
+    await projectLoaded
+    this.page.off('request', collectRequest)
+    await Promise.all(
+      hakemusDataRequests.map(async (request) => (await request.response())?.finished())
+    )
+    await expect(this.saveStatusSaving.or(this.saveStatusLoading)).not.toBeVisible()
     return this.arviointiTabLocators()
   }
 

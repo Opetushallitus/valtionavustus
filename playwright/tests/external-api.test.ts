@@ -4,10 +4,12 @@ import { muutoshakemusTest } from '../fixtures/muutoshakemusTest'
 import { HakemustenArviointiPage } from '../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { HakujenHallintaPage } from '../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { getAvustushautForYear, getHakemuksetForAvustushaku } from '../utils/external-api'
+import { prod2020Hakulomake } from '../fixtures/hakulomakkeet'
 
 const nutshell = 'Projectin pähkinäkuori'
 
 const test = muutoshakemusTest.extend({
+  hakulomake: prod2020Hakulomake,
   answers: ({ answers }, use) =>
     use({
       ...answers,

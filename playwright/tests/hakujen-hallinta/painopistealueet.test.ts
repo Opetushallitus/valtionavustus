@@ -3,6 +3,9 @@ import type { Avustushaku } from 'soresu-form/web/va/types'
 import { unpublishedAvustushakuTest as test } from '../../fixtures/muutoshakemusTest'
 import { CommonHakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/CommonHakujenHallintaPage'
 import { VIRKAILIJA_URL } from '../../utils/constants'
+import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
+
+test.use({ hakulomake: prod2020Hakulomake })
 
 test('haku, jonka lomakkeella on Painopistealueet-kenttä, vaatii painopistealueen ennen julkaisua', async ({
   page,

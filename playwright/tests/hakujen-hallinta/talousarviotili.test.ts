@@ -346,13 +346,18 @@ test.describe.parallel('talousarvio select', () => {
 
 muutoshakemusTest(
   'does not preselect talousarviotili if there are multiple to choose from',
-  async ({ userCache, finalAvustushakuEndDate, page, answers, hakuProps }, testInfo) => {
+  async (
+    { userCache, finalAvustushakuEndDate, page, answers, hakuProps, hakulomake },
+    testInfo
+  ) => {
     testInfo.setTimeout(testInfo.timeout + 30_000)
     expectToBeDefined(userCache)
     const { tatili1, tatili2 } = await createTaTilit(page)
     const hakujenHallintaPage = new HakujenHallintaPage(page)
-    const avustushakuID =
-      await hakujenHallintaPage.createUnpublishedMuutoshakemusEnabledHaku(hakuProps)
+    const avustushakuID = await hakujenHallintaPage.createUnpublishedMuutoshakemusEnabledHaku(
+      hakuProps,
+      hakulomake
+    )
     const haunTiedotPage = await hakujenHallintaPage.commonHakujenHallinta.switchToHaunTiedotTab()
     await test.step('add 2 tilis to avustushaku', async () => {
       for (const { index, tili } of [

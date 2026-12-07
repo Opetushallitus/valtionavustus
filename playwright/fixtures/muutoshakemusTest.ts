@@ -11,7 +11,7 @@ import { expectToBeDefined } from '../utils/util'
 import { PaatosPage } from '../pages/virkailija/hakujen-hallinta/PaatosPage'
 import { TEST_Y_TUNNUS, VIRKAILIJA_URL } from '../utils/constants'
 import { Answers } from '../utils/types'
-import muutoshakemusEnabledHakuLomakeJson from './prod.hakulomake.json'
+import { prod2026Hakulomake } from './hakulomakkeet'
 import { Email, getRejectedPäätösEmails, waitUntilMinEmails } from '../utils/emails'
 
 export interface MuutoshakemusFixtures {
@@ -50,7 +50,7 @@ export interface MuutoshakemusFixtures {
 
 export const submittedHakemusTest = defaultValues.extend<MuutoshakemusFixtures>({
   finalAvustushakuEndDate: moment().subtract(1, 'year'),
-  hakulomake: JSON.stringify(muutoshakemusEnabledHakuLomakeJson),
+  hakulomake: prod2026Hakulomake,
   businessId: TEST_Y_TUNNUS,
   loppuselvitysForm: null,
   valiselvitysForm: null,
@@ -297,14 +297,18 @@ export const muutoshakemusTest = submittedHakemusTest.extend<MuutoshakemusFixtur
 
 export const unpublishedAvustushakuTest = defaultValues.extend<MuutoshakemusFixtures>({
   finalAvustushakuEndDate: moment().subtract(1, 'year'),
-  avustushakuID: async ({ page, hakuProps, userCache }, use, testInfo) => {
+  hakulomake: prod2026Hakulomake,
+  avustushakuID: async ({ page, hakuProps, userCache, hakulomake }, use, testInfo) => {
     expect(userCache).toBeDefined()
     testInfo.setTimeout(testInfo.timeout + 40_000)
 
     let avustushakuID: number | null = null
     await test.step('Create avustushaku', async () => {
       const hakujenHallintaPage = new HakujenHallintaPage(page)
-      avustushakuID = await hakujenHallintaPage.createUnpublishedMuutoshakemusEnabledHaku(hakuProps)
+      avustushakuID = await hakujenHallintaPage.createUnpublishedMuutoshakemusEnabledHaku(
+        hakuProps,
+        hakulomake
+      )
       await hakujenHallintaPage.commonHakujenHallinta.waitForAvustushakuReady()
     })
     expectToBeDefined(avustushakuID)

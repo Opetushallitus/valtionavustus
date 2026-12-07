@@ -12,6 +12,7 @@ import {
 } from '../../utils/emails'
 import { HAKIJA_URL } from '../../utils/constants'
 import { HakijaSelvitysPage } from '../../pages/hakija/hakijaSelvitysPage'
+import { defaultTrustedContact } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { selvitysTest } from '../../fixtures/selvitysTest'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { ValiselvitysPage } from '../../pages/virkailija/hakujen-hallinta/ValiselvitysPage'
@@ -88,8 +89,11 @@ selvitysTest.describe('Väliselvitys', () => {
         hakemusID
       )
       const email = lastOrFail(emails)
-      expect(email['to-address']).toHaveLength(2)
-      expect(email['to-address']).toEqual(['erkki.esimerkki@example.com', 'hakija-1424884@oph.fi'])
+      expect(email['to-address']).toEqual([
+        'erkki.esimerkki@example.com',
+        defaultTrustedContact.email,
+        'hakija-1424884@oph.fi',
+      ])
       expect(email['from-address']).toEqual('no-reply@valtionavustukset.oph.fi')
       expect(email.subject).toEqual('Väliselvityksenne on vastaanotettu')
       await expectIsFinnishOphEmail(email)
