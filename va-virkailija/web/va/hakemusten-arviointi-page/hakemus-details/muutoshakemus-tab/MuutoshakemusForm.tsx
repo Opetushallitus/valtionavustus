@@ -48,7 +48,6 @@ import { getNestedInputErrorClass } from 'soresu-form/web/va/formikHelpers'
 import HttpUtil from 'soresu-form/web/HttpUtil'
 import { MuutoshakemusPaatos } from 'soresu-form/web/va/MuutoshakemusPaatos'
 import { YhteishankeOrganizationsTable } from 'soresu-form/web/va/YhteishankeOrganizationsTable'
-import { EnvironmentApiResponse } from 'soresu-form/web/va/types/environment'
 
 import { isError, isSubmitDisabled } from '../../../formikHelpers'
 import { copyToClipboard } from '../../../copyToClipboard'
@@ -179,7 +178,6 @@ interface MuutoshakemusFormProps {
   projectEndDate: string | undefined
   isCurrentUserHakemukselleUkotettuValmistelija: boolean
   currentTalousarvio: Talousarvio
-  environment: EnvironmentApiResponse
 }
 
 const getInitialValues =
@@ -252,7 +250,6 @@ export const MuutoshakemusForm = ({
   isCurrentUserHakemukselleUkotettuValmistelija,
   hakemusVersion,
   userInfo,
-  environment,
 }: MuutoshakemusFormProps) => {
   const { t } = useTranslations()
   const [showModal, setModalVisibility] = useState(false)
@@ -314,9 +311,7 @@ export const MuutoshakemusForm = ({
           presenter={presenter}
           isDecidedByUkotettuValmistelija={isCurrentUserHakemukselleUkotettuValmistelija}
           muutoshakemukset={muutoshakemukset}
-          ratkaisijaJaEsittelijaOsio={environment['feature-flags'].includes(
-            'enablePaatosTemplateVersion2'
-          )}
+          ratkaisijaJaEsittelijaOsio={true}
         />
       </TranslationContext.Provider>
     )

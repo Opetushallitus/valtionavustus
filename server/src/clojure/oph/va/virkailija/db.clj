@@ -82,7 +82,7 @@
                                                 "INSERT INTO virkailija.paatos (user_key, reason, decider, valmistelija_name, valmistelija_email, valmistelija_oid, paatos_template_version)
                                                  VALUES (?, ?, ?, ?, ?, ?, ?)
                                                  RETURNING id, reason, decider, user_key, created_at, updated_at"
-                                                [(generate-hash-id) (:reason paatos) decider (:name valmistelija) (:email valmistelija) (:oid valmistelija) (hakija-api/current-paatos-template-version)]))
+                                                [(generate-hash-id) (:reason paatos) decider (:name valmistelija) (:email valmistelija) (:oid valmistelija) hakija-api/current-paatos-template-version]))
                    paatos-id (:id created-paatos)]
                (execute! tx
                          "UPDATE virkailija.muutoshakemus

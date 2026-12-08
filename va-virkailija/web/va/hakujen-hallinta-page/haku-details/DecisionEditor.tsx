@@ -1279,12 +1279,7 @@ const DecisionEditorPage = () => {
   const onChange = (fieldId: string, newValue: string) => {
     dispatch(updateField({ avustushaku, field: { id: fieldId }, newValue }))
   }
-  const { currentData: paatosTemplateVersions } = useGetPaatosTemplateVersionsQuery(
-    avustushaku.id,
-    {
-      skip: !environment['feature-flags'].includes('enablePaatosTemplateVersion2'),
-    }
-  )
+  const { currentData: paatosTemplateVersions } = useGetPaatosTemplateVersionsQuery(avustushaku.id)
   const paatosTemplateVersion2 =
     paatosTemplateVersions !== undefined && !paatosTemplateVersions.includes(1)
   const fields = [

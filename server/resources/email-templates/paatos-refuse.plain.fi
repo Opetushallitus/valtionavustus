@@ -20,8 +20,8 @@ Selvityspyynnöt sekä muut valtionavustusjärjestelmästä hankkeille osoitetut
 
 Avustuksen saajan tulee säilyttää tämä viesti sekä viestin sisältämät linkit.
 
-Tarvittaessa tarkempia lisätietoja antaa avustuspäätöksessä nimetty lisätietojen antaja.{{#include-yhteystiedot-link}}
-Avustusasian ajantasaiset yhteystiedot löydätte tästä linkistä: {{& yhteystiedot-url }}{{/include-yhteystiedot-link}}
+Tarvittaessa tarkempia lisätietoja antaa avustuspäätöksessä nimetty lisätietojen antaja.
+Avustusasian ajantasaiset yhteystiedot löydätte tästä linkistä: {{& yhteystiedot-url }}
 
 
 

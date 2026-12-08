@@ -1,3 +1,2 @@
 {; available environments: [:local :test :aws-dev :aws-qa :aws-prod ]
- :enablePaatosTemplateVersion2 [:local :test :aws-dev :aws-qa :aws-prod]
 }

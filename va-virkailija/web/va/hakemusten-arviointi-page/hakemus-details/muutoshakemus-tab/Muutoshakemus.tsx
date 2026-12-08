@@ -61,7 +61,6 @@ export const Muutoshakemus = ({
           isCurrentUserHakemukselleUkotettuValmistelija
         }
         currentTalousarvio={currentTalousarvio}
-        environment={environment}
       />
     ) : (
       <MuutoshakemusValues

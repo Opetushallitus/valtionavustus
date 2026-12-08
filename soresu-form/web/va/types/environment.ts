@@ -1,6 +1,6 @@
 type LegacyFeatureFlag = { 'enabled?': boolean }
 
-export type FeatureFlag = '' | 'enablePaatosTemplateVersion2'
+export type FeatureFlag = ''
 
 export interface EnvironmentApiResponse {
   name: string

@@ -10,7 +10,7 @@
             [oph.common.datetime :as datetime]
             [oph.common.email :as email]
             [oph.common.email-utils :as email-utils]
-            [oph.soresu.common.config :refer [config feature-enabled?]]
+            [oph.soresu.common.config :refer [config]]
             [oph.va.hakija.db :as hakija-db]
             [oph.va.hakija.jotpa :refer [is-jotpa-avustushaku]]
             [oph.soresu.common.db :refer [query]]
@@ -597,7 +597,6 @@
              :refuse-url paatos-refuse-url
              :modify-url paatos-modify-url
              :yhteystiedot-url (yhteystiedot-url (:id avustushaku) (:user_key hakemus) lang)
-             :include-yhteystiedot-link (feature-enabled? :enablePaatosTemplateVersion2)
              :register-number (:register_number hakemus)
              :project-name (:project_name hakemus)
              :budjettimuutoshakemus-enabled budjettimuutoshakemus-enabled?

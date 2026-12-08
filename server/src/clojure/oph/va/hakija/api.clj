@@ -19,7 +19,7 @@
    [oph.va.hakija.jotpa :refer [is-jotpa-avustushaku]]
    [oph.va.jdbc.enums]
    [oph.va.menoluokka.db :refer [upsert-menoluokka-rows]]
-   [oph.soresu.common.config :refer [config feature-enabled?]]
+   [oph.soresu.common.config :refer [config]]
    [oph.va.routes :refer :all]
    [oph.va.virkailija.authorization :as authorization]
    [oph.va.virkailija.email :as email]
@@ -406,8 +406,7 @@
    "select * from hakemus_paatokset_views where hakemus_id = ? order by view_time desc"
    [hakemus-id]))
 
-(defn current-paatos-template-version []
-  (if (feature-enabled? :enablePaatosTemplateVersion2) 2 1))
+(def current-paatos-template-version 2)
 
 (defn get-paatos-template-versions [avustushaku-id]
   (map :paatos_template_version
@@ -422,7 +421,7 @@
   (execute!
    "insert into hakija.hakemus_paatokset (hakemus_id, hakemus_version, sent_emails, decision, paatos_template_version)
      values (?, ?, ?, ?, ?)"
-   [(:id hakemus) (:version hakemus) {:addresses emails} decision (current-paatos-template-version)]))
+   [(:id hakemus) (:version hakemus) {:addresses emails} decision current-paatos-template-version]))
 
 (defn update-paatos-sent-emails [hakemus emails decision]
   (execute!
@@ -989,7 +988,7 @@ order by upper(h.organization_name), upper(h.project_name)")
      :roles       roles
      :form        (form->json form)
      :hakemus     (hakemus->json hakemus)
-     :paatos-template-version (or (:paatos_template_version hakemus) (current-paatos-template-version))}))
+     :paatos-template-version (or (:paatos_template_version hakemus) current-paatos-template-version)}))
 
 (defn list-attachments [hakemus-id]
   (query-original-identifiers
