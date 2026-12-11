@@ -232,10 +232,10 @@ test('yhteishanke osapuolimuutos updates recipients and applicant contact rows a
     await page.goto(links.linkToMuutoshakemusPaatos)
 
     // "Asia" section lists yhteishanke org change, not sisaltomuutos
-    await expect(page.locator('[data-test-id="muutospaatos-asia-content"]')).toContainText(
+    await expect(page.getByTestId('muutospaatos-asia-content')).toContainText(
       'Muutoshakemus yhteishankkeen osapuoliin.'
     )
-    await expect(page.locator('[data-test-id="muutospaatos-asia-content"]')).not.toContainText(
+    await expect(page.getByTestId('muutospaatos-asia-content')).not.toContainText(
       'hankesuunnitelman sisältöön tai toteutustapaan'
     )
 

@@ -108,7 +108,7 @@ await expect(page.locator('div.save-message')).toContainText('Tallennettu')
 
 Playwright runs in strict mode by default — a locator that matches multiple elements throws a "strict mode violation" error. When adding `data-test-id` attributes to components, verify the ID is unique across the rendered page. Reusable components are especially risky: a `data-test-id` on a wrapper component will appear once per instance.
 
-**Example:** A `data-test-id="muutospaatos-asia-content"` existed on both `ProjectSection` (the "Asia" overview) and the `Muutospaatos` wrapper component. When `YhteishankePaatosSection` was added, it rendered a second `Muutospaatos` instance, causing the locator to resolve to 2 elements.
+**Example:** `data-test-id="muutospaatos-asia-content"` was once on both `ProjectSection` and the reusable `Muutospaatos` wrapper. When `YhteishankePaatosSection` rendered a second `Muutospaatos`, the locator matched 2 elements.
 
 **Good — unique test IDs on reusable components:**
 
@@ -117,7 +117,7 @@ Playwright runs in strict mode by default — a locator that matches multiple el
 <div data-test-id={`muutospaatos-${osio}-content`}>
 
 // Test targets the specific static instance
-await expect(page.locator('[data-test-id="muutospaatos-asia-content"]')).toContainText(...)
+await expect(page.getByTestId('muutospaatos-asia-content')).toContainText(...)
 ```
 
 **Bad — same static test-id on a reusable component:**
@@ -126,8 +126,9 @@ await expect(page.locator('[data-test-id="muutospaatos-asia-content"]')).toConta
 // Component always renders the same test-id
 <div data-test-id="muutospaatos-asia-content">
 
+// The locator is fine; the static id on a reusable component is the bug.
 // Test breaks with strict mode violation when multiple instances exist
-await expect(page.locator('[data-test-id="muutospaatos-asia-content"]')).toContainText(...)
+await expect(page.getByTestId('muutospaatos-asia-content')).toContainText(...)
 ```
 
 **Prevention:** When adding `data-test-id` to a component that is rendered multiple times (or could be in the future), parameterize the ID — e.g., include a section name, index, or entity ID.
@@ -153,9 +154,14 @@ await page.route('**/api/some_third_party', (route) =>
 )
 ```
 
-### Use locators with user-facing attributes
+### Prefer Playwright locators, fall back to CSS
 
-Prefer role/text/label locators over CSS/XPath, which break on DOM changes. Chain and filter to narrow scope.
+Use Playwright's built-in locators first, in this order:
+
+1. `getByRole`, `getByLabel`, `getByText`, `getByPlaceholder` (what the user sees)
+2. `getByTestId`, which matches `data-test-id` (set as `testIdAttribute` in `playwright.config.ts`)
+
+Use a CSS locator (`page.locator('div.save-message')`) only when none of these can target the element, for example when it has no role, label, unique text or test id. Never use XPath. Chain and filter to narrow scope.
 
 **Good:**
 
@@ -165,12 +171,15 @@ await page
   .filter({ hasText: 'Product 2' })
   .getByRole('button', { name: 'Add to cart' })
   .click()
+
+page.getByTestId('muutospaatos-asia-content')
 ```
 
 **Bad:**
 
 ```typescript
 page.locator('button.buttonIcon.episode-actions-later')
+page.locator('[data-test-id="muutospaatos-asia-content"]') // use getByTestId
 ```
 
 `npx playwright codegen <url>` generates resilient locators (Pick Locator mode).
@@ -190,8 +199,6 @@ await expect(page.getByText('welcome')).toBeVisible()
 ```typescript
 expect(await page.getByText('welcome').isVisible()).toBe(true)
 ```
-
-
 
 ## Anti-patterns checklist
 

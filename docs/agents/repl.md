@@ -1,7 +1,5 @@
 # Interactive development (REPL)
 
-Leiningen uses checkout dependencies for soresu-form and common libraries, enabling live code reloading.
-
 ## Connecting to Running REPL
 
 The backend server runs an nREPL server on port 7999 (inside the Docker container). Connect to it:

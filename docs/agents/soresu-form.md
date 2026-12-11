@@ -29,22 +29,24 @@ theme (wrapperElement, renders as <section>)
 Key file: `soresu-form/web/form/style/main.css`
 
 Inside `fieldset.soresu-fieldset`:
-- **`<div>` children** (form fields): Constrained to `width: calc(var(--section-width) / 3)` — always 1/3 width, creating a 3-column grid.
+- **`<div>` children** (form fields): Default `width: calc(var(--section-width) / 3)`, creating a 3-column grid. A size class on the div overrides it (see Size Parameter).
 - **`<p>` children** (info elements): Take full `var(--section-width)` width, so they always get their own row.
 - **Radio/checkbox children**: Take full `var(--section-width)` width.
 - **Dropdown children**: Take `calc(var(--section-width) / 2)` — half width.
 - **`div.extra-large` children**: Take full `var(--section-width)` width (own row).
 
-To make a form field take its own full-width row in a fieldset, set `"params": {"size": "extra-large"}` in the form JSON. This works for text areas (BasicTextArea applies the size as a CSS class on the wrapper div).
+To make a form field take its own full-width row in a fieldset, set `"params": {"size": "extra-large"}` in the form JSON. This works for text fields and text areas (both apply the size as a CSS class on the wrapper div).
 
 ## Size Parameter
 
 The `size` param controls element dimensions. Available string values:
 - `extra-extra-small`, `extra-small`, `small`, `medium`, `large`, `extra-large`
 
-For **text fields**: Size controls input width (CSS on the `<input>` element). Note: the size class is currently NOT applied to the `<input>` element's className (removed during .jsx-to-.tsx migration), so these CSS rules have no effect. The wrapper div width is still 1/3 in a fieldset regardless of size.
+For text fields and text areas, a string size goes as a class on both the wrapper div and the `<input>`/`<textarea>`. Other components ignore it. Inside a fieldset the wrapper width follows it: `extra-extra-small` 1/8, `extra-small` 1/4, `small` 1/3 (the default), `medium` 1/2, `large` 1/1.5, `extra-large` full width.
 
-For **text areas**: Size controls textarea height via CSS (e.g., `medium` = 12em, `extra-large` = 24em). Note: like text fields, the size class is NOT applied to the `<textarea>` element's className. However, the default textarea height is already 12em, so `medium` appears to work by coincidence. The size IS applied to the wrapper div className (for layout purposes).
+For **text fields**: Size also sets the `<input>` width via CSS. An integer size is passed as the `<input size>` attribute instead of a class.
+
+For **text areas**: Size sets the textarea height via CSS (`small` 6em, `medium` 12em, `large` 18em, `extra-large` 24em).
 
 ## Form Component Rendering Chain
 
@@ -62,7 +64,7 @@ Key files:
   - `TextFieldPropertyMapper`: Extracts `size`, `maxLength` for form fields
   - `InfoElementPropertyMapper`: Extracts `translations`, `lang` for info elements (does NOT extract `size`)
 - `soresu-form/web/form/component/BasicTextArea.tsx` — Renders `<div class="soresu-text-area [size]"><label/><textarea/></div>`
-- `soresu-form/web/form/component/BasicTextField.tsx` — Renders `<div class="soresu-text-field"><label/><input/></div>`
+- `soresu-form/web/form/component/BasicTextField.tsx` — Renders `<div class="soresu-text-field [size]"><label/><input class="[size]"/></div>`
 - `soresu-form/web/form/component/InfoElement.jsx` — `ParagraphInfoElement` renders `<p class="soresu-info-element">`
 - `soresu-form/web/form/component/wrapper/Fieldset.jsx` — Renders `<fieldset class="soresu-fieldset">`
 - `soresu-form/web/form/edit/EditComponent.jsx` — `sizeClassName()` method returns size string as CSS class
