@@ -1,8 +1,4 @@
 {
-  "languages": {
-    "fi": "Suomeksi",
-    "sv": "På svenska"
-  },
   "form": {
     "grant-refuse-accept": {
       "fi": "Ymmärrän, että avustus evätään, kun olen lähettänyt ilmoituksen.",
@@ -88,10 +84,6 @@
       "fi": "Lähetä käsiteltäväksi",
       "sv": "Sänd för behandling"
     },
-    "submitted": {
-      "fi": "Hakemus lähetetty",
-      "sv": "Ansökan sänd"
-    },
     "submitted-hakemus": {
       "fi": "Hakemus lähetetty",
       "sv": "Ansökan sänd"
@@ -103,10 +95,6 @@
     "submitted-valiselvitys": {
       "fi": "Väliselvitys lähetetty",
       "sv": "Mellanredovisning sänd"
-    },
-    "preview": {
-      "fi": "Esikatselu",
-      "sv": "Förhandsgranska"
     },
     "lengthleft": {
       "fi": "merkkiä jäljellä",
@@ -249,10 +237,6 @@
     "valiselvitys": {
       "fi": "väliselvitys",
       "sv": "mellanredovisningen"
-    },
-    "loppuselvitys": {
-      "fi": "loppuselvitys",
-      "sv": "slutredovisningen"
     }
   },
   "misc": {
@@ -279,10 +263,6 @@
     "officer_edit": {
       "fi": "Virkailijan muokkaus",
       "sv": "Tjänstemans ändring"
-    },
-    "cancel": {
-      "fi": "Peruuta",
-      "sv": "Avbryt"
     },
     "give-businessid": {
       "fi": "Aloita syöttämällä y-tunnus",
@@ -427,20 +407,6 @@
       "sv": "Borttagande av bifogan misslyckades. Försök på nytt senare."
     }
   },
-  "warning": {
-    "old-browser": {
-      "fi": "Käytät vanhaa versiota Internet Explorer-selaimesta, ",
-      "sv": "Du använder en gammal version av Internet Explorer, "
-    },
-    "old-browser-update-link-text": {
-      "fi": "päivitä selaimesi uudempaan.",
-      "sv": "uppdatera din webbläsare."
-    },
-    "old-browser-update-link": {
-      "fi": "https://browser-update.org/fi/update.html",
-      "sv": "https://browser-update.org/sv/update-outdated.html"
-    }
-  },
   "login": {
     "heading": {
       "fi": "Aloita hakemuksen täyttäminen",
@@ -528,10 +494,6 @@
       "fi": "Hakija",
       "sv": "Sökande"
     },
-    "hanke": {
-      "fi": "Hanke",
-      "sv": "Projekt"
-    },
     "oppilaitos": {
       "fi": "Oppilaitos/toimipiste",
       "sv": "Läroanstalt/enhet"
@@ -563,10 +525,6 @@
     "esittelija": {
       "fi": "Esittelijä",
       "sv": "Föredragande"
-    },
-    "lisatietoja-antaa": {
-      "fi": "Lisätietoja antaa",
-      "sv": "Mer information ger"
     },
     "muutoksenhaku": {
       "fi": "Muutoksenhaku",
@@ -664,10 +622,6 @@
       "fi": "Käyttösuunnitelma",
       "sv": "Användningsplan"
     },
-    "menot": {
-      "fi": "Menot",
-      "sv": "Utgifter"
-    },
     "haettu": {
       "fi": "Haettu",
       "sv": "Ansökt"
@@ -696,10 +650,6 @@
       "fi": "Valtionavustusprosentti on",
       "sv": "Statsunderstödsprocenten är"
     },
-    "yhteensa": {
-      "fi": "Yhteensä",
-      "sv": "Sammanlagt"
-    },
     "myonnetty-avustus": {
       "fi": "Avustus opetushallitukselta",
       "sv": "Understöd från Utbildningsstyrelsen"
@@ -712,14 +662,6 @@
       "fi": "Hakijan omarahoitusosuus",
       "sv": "Sökandens egenfinansieringsandel"
     },
-    "rahoitus": {
-      "fi": "Hankkeen rahoitus",
-      "sv": "Projektets finansiering"
-    },
-    "summa": {
-      "fi": "Summa",
-      "sv": "Summa"
-    },
     "koulutusosio-title": {
       "fi": "Valtionavustusta / määrärahaa voidaan käyttää seuraaviin koulutusosioihin:",
       "sv": "Statsunderstödet / anslaget kan användas för följande utbildningsmoduler:"
@@ -727,10 +669,6 @@
     "koulutusosiot": {
       "fi": "Koulutusosiot",
       "sv": "Utbildningsmoduler"
-    },
-    "laajuus": {
-      "fi": "Laajuus",
-      "sv": "Omfattning"
     },
     "osallistujat": {
       "fi": "Osallistujat",

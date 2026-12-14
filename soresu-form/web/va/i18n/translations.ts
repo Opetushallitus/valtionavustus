@@ -40,11 +40,9 @@ export const translationsFi = {
     newExpirationDateTitle: 'Uusi viimeinen käyttöpäivä',
   },
   sisaltomuutos: {
-    sectionTitle: 'Sisältömuutos',
     checkboxTitle: 'Haen muutosta hankkeen sisältöön tai toteutustapaan',
     title: 'Kuvaile ja perustele hankkeen sisältöön tai toteutustapaan haettavat muutokset',
     appliedChange: 'Haettu muutos hankkeen sisältöön tai toteutustapaan',
-    acceptedChanges: 'Hyväksytyt muutokset hankkeen sisältöön tai toteutustapaan',
     yhteishankeOsapuolimuutokset: 'Haetut muutokset yhteishankkeen osapuoliin',
     yhteishankeOsapuoliPerustelutTitle: 'Perustele yhteishankkeen osapuoliin haettavat muutokset',
   },
@@ -63,7 +61,6 @@ export const translationsFi = {
   },
   muutoshakemus: {
     title: 'Muutoshakemus',
-    acceptedChanges: 'Hyväksytyt muutokset',
     previousProjectEndDate: 'Avustuksen viimeinen käyttöpäivä',
     currentProjectEndDate: 'Voimassaoleva viimeinen käyttöpäivä',
     acceptedChange: 'Muutoshakemuksella haettu uusi viimeinen käyttöpäivä',
@@ -78,7 +75,6 @@ export const translationsFi = {
       budjetti: 'Budjetti',
       sisaltoJaToimitustapa: 'Sisältö ja toteutustapa',
       hanke: 'Hanke',
-      title: 'Hyväksytyt muutokset',
       muutoshakemusSisaltoonTaiToteutustapaan:
         'Muutoshakemus hankesuunnitelman sisältöön tai toteutustapaan.',
       muutoshakemusTaloudenKayttosuunnitelmaan: 'Muutoshakemus talouden käyttösuunnitelmaan.',
@@ -94,12 +90,6 @@ export const translationsFi = {
       paatosDokumentti: 'Päätösdokumentti',
       liitteet: 'Liitteet',
       oikaisuvaatimusosoitus: 'Oikaisuvaatimusosoitus',
-      status: {
-        accepted: 'Opetushallitus on hyväksynyt haetut muutokset.',
-        rejected: 'Opetushallitus on hylännyt haetut muutokset.',
-        accepted_with_changes:
-          'Opetushallitus on hyväksynyt haetut muutokset tässä päätöksessä kuvatuin muutoksin.',
-      },
       'paatos-talousarvio': {
         status: {
           accepted: 'Hyväksytään haetut muutokset budjettiin',
@@ -256,7 +246,6 @@ const translationsSv: Translations = {
   loadingDecision: 'Beslutet laddas ner…',
   muutoshakemus: {
     title: 'Ändringsansökan',
-    acceptedChanges: 'Godkända ändringar',
     previousProjectEndDate: 'Sista användningsdag för understödet',
     currentProjectEndDate: 'Nuvarande sista användningdag',
     acceptedChange: 'Den nya sista användningsdagen enligt ändringansökan',
@@ -271,7 +260,6 @@ const translationsSv: Translations = {
       budjetti: 'Budget',
       sisaltoJaToimitustapa: 'Innehåll och genomförande',
       hanke: 'Projekt',
-      title: 'Godkända ändringar',
       muutoshakemusSisaltoonTaiToteutustapaan:
         'Ändringsansökan som gäller projektplanens innehåll eller genomförande',
       muutoshakemusTaloudenKayttosuunnitelmaan: 'Ändringsansökan som gäller projektets budget',
@@ -287,12 +275,6 @@ const translationsSv: Translations = {
       paatosDokumentti: 'Beslutshandling',
       oikaisuvaatimusosoitus: 'Rättelseyrkande',
       liitteet: 'Bilagor',
-      status: {
-        accepted: 'Utbildningsstyrelsen har godkänt ändringarna enligt ändringsansökan.',
-        accepted_with_changes:
-          'Utbildningsstyrelsen har godkänt ändringarna med vissa justeringar som beskrivs i detta beslut.',
-        rejected: 'Utbildningsstyrelsen har inte godkänt ändringarna enligt ändringsansökan.',
-      },
       'paatos-talousarvio': {
         status: {
           accepted: 'De ändringar som ni ansökt om i budgeten godkänns',
@@ -383,15 +365,12 @@ const translationsSv: Translations = {
     newExpirationDateTitle: 'Ny sista användningsdag',
   },
   sisaltomuutos: {
-    sectionTitle: 'Innehållsförändring',
     checkboxTitle:
       'Jag ansöker om ändring i projektets innehåll eller sättet på vilket projektet genomförs',
     title:
       'Beskriv och motivera ändringarna i projektets innehåll eller sättet på vilket projektet genomförs',
     appliedChange:
       'Ändring som ansökts om i projektets innehåll eller sättet på vilket projektet genomförs',
-    acceptedChanges:
-      'Godkända ändringar i projektets innehåll eller sättet på vilket projektet genomförs',
     yhteishankeOsapuolimuutokset: 'Ansökta ändringar för parterna i samprojektet',
     yhteishankeOsapuoliPerustelutTitle:
       'Motivera de ändringar som söks gällande parterna i samprojektet',
