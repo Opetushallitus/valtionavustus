@@ -186,13 +186,17 @@
   {:fi (str (:fi nameField) " (kopio)")
    :sv (str (:sv nameField) " (kopia)")})
 
-(defn- default-liitteet []
-  (let [group (first (filter #(= (:group %) "Oikaisuvaatimusosoitus")
-                             decision-liitteet/Liitteet))
-        attachment (first (:attachments group))]
-    [{:group   (:group group)
-      :id      (:id attachment)
-      :version (:id (last (:versions attachment)))}]))
+(defn- latest-liite [group-name attachment-id]
+  (let [group (first (filter #(= (:group %) group-name) decision-liitteet/Liitteet))
+        attachment (first (filter #(= (:id %) attachment-id) (:attachments group)))]
+    {:group   group-name
+     :id      attachment-id
+     :version (:id (last (:versions attachment)))}))
+
+(defn- default-liitteet [haku-type]
+  [(latest-liite "Oikaisuvaatimusosoitus" "3a_oikaisuvaatimusosoitus_valtionavustuslaki")
+   (latest-liite "Valtionavustusten yleisohje"
+                 (if (= haku-type "yleisavustus") "yleisavustus_vakioehdot" "hankeavustus_vakioehdot"))])
 
 (defn create-new-avustushaku [tx base-haku-id identity]
   (let [created-at (clj-time/now)
@@ -204,7 +208,7 @@
         form-id (:form base-haku)
         decision (merge (dissoc (:decision base-haku) :liitteet)
                         {:updatedAt created-at
-                         :liitteet (default-liitteet)})
+                         :liitteet (default-liitteet haku-type)})
         operational-unit-id (:operational-unit-id base-haku)
         avustushaku (hakija-api/get-avustushaku base-haku-id)
         loppuselvitys-id (:form_loppuselvitys avustushaku)

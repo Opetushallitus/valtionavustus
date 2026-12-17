@@ -38,6 +38,8 @@ export function PaatosPage(page: Page) {
     paatosSentToEmails: page.getByTestId('sent-emails'),
     yleisOhjeCheckbox: page.locator('label').locator('text="Valtionavustusten yleisohje"'),
     jotpaOhjeCheckbox: page.locator('input[value="jotpa_vakioehdot"]'),
+    hankeavustusVakioehdotCheckbox: page.locator('input[value="hankeavustus_vakioehdot"]'),
+    yleisavustusVakioehdotCheckbox: page.locator('input[value="yleisavustus_vakioehdot"]'),
     yleisOhjeLiite: page.locator('[data-liite=va_yleisohje]'),
     oikaisuvaatimus3aCheckbox: page.locator(
       'input[value="3a_oikaisuvaatimusosoitus_valtionavustuslaki"]'

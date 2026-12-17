@@ -42,6 +42,27 @@ defaultValues('Copying haku', async ({ page }) => {
     await expect(paatosPage.locators.oikaisuvaatimus3aVersion2026).toBeChecked()
   })
 
+  await test.step('Vakioehdot matching the erityisavustus haku type are selected automatically', async () => {
+    const paatosPage = PaatosPage(hakujenHallinta.page)
+    await paatosPage.navigateTo(copiedHakuID)
+    await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).toBeChecked()
+    await expect(paatosPage.locators.yleisavustusVakioehdotCheckbox).not.toBeChecked()
+  })
+
+  await test.step('Vakioehdot matching the yleisavustus haku type are selected automatically', async () => {
+    await hakujenHallinta.navigate(copiedHakuID)
+    await expect(page.locator('#set-haku-type-yleisavustus')).toBeEnabled()
+    await page.locator('#set-haku-type').getByText('Yleisavustus', { exact: true }).click()
+    await expect(page.locator('#set-haku-type-yleisavustus')).toBeChecked()
+    await waitForSaveWithError(page)
+    const yleisavustusCopyID = await hakujenHallinta.copyCurrentHaku()
+    const paatosPage = PaatosPage(hakujenHallinta.page)
+    await paatosPage.navigateTo(yleisavustusCopyID)
+    await expect(paatosPage.locators.yleisavustusVakioehdotCheckbox).toBeChecked()
+    await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).not.toBeChecked()
+    await hakujenHallinta.navigate(copiedHakuID)
+  })
+
   await test.step('changing väliselvitys and loppuselvitys on the copied avustushaku does not change the original selvitys values', async () => {
     await setValiselvitysTitleTo(hakujenHallinta, `Uudelleen ${valiselvitysTitle.toLowerCase()}`)
     await setLoppuselvitysTitleTo(hakujenHallinta, `Uudelleen ${loppuselvitysTitle.toLowerCase()}`)
