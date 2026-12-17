@@ -89,6 +89,7 @@
                               (s/optional-key :deprecated) s/Bool})
 
 (s/defschema LiiteGroup {:group s/Str
+                         (s/optional-key :title) s/Str
                          :attachments [LiiteAttachment]})
 
 (defn myonteinen-lisateksti-schema-key [rahoitusalue]

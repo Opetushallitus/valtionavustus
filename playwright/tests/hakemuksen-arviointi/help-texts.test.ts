@@ -112,7 +112,7 @@ test('help texts', async ({ page, avustushakuID, submittedHakemus, answers }) =>
       [
         'Päätöksen liitteet',
         '[data-test-id="paatoksenliitteet"] div',
-        'Jokaisen päätöksen oheen liitetään oikaisuvaatimusosoitus sekä valtionavustusten yleisohje',
+        'Jokaisen päätöksen oheen liitetään oikaisuvaatimusosoitus sekä valtionavustusten vakioehdot',
       ],
     ]) {
       await test.step(`Hovering over ${name} displays correct help text`, async () => {

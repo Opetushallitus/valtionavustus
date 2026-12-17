@@ -280,7 +280,7 @@ const LiiteGroup = ({
   return (
     <div key={liite.group}>
       <h5>
-        {liite.group}
+        {liite.title ?? liite.group}
         <HelpTooltip
           content={
             helpTexts[`hakujen_hallinta__päätös___${liite.group.toLowerCase().replace(/ /g, '_')}`]

@@ -586,6 +586,7 @@ export interface Field {
 
 export interface Liite {
   group: string
+  title?: string
   attachments: LiiteAttachment[]
 }
 

@@ -22,6 +22,7 @@
                    :versions   [{:id          ""
                                  :description "Alkuperäinen"}]}]}
    {:group "Valtionavustusten yleisohje"
+    :title "Valtionavustusten vakioehdot"
     :attachments [{:id       "va_yleisohje"
                    :langs    {:fi "Valtionavustusten yleisohje"
                               :sv "Allmänna anvisningar om statsunderstöd"}
