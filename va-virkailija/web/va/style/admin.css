@@ -686,8 +686,15 @@ table.translation td {
 .decision-liite-selection__liite-version {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     width: fit-content;
     margin-left: 22px;
+}
+
+.decision-liite-selection__liite-version-note {
+    flex-basis: 100%;
+    padding-left: 19px;
+    font-size: 0.9em;
 }
 
 .decision-liite-selection__liite-version label:not(.disabled),

@@ -2,9 +2,10 @@
 
 (def Liitteet
   [{:group "Oikaisuvaatimusosoitus"
-    :attachments [{:id       "3a_oikaisuvaatimusosoitus_valtionavustuslaki"
-                   :langs    {:fi "Oikaisuvaatimusosoitus"
-                              :sv "Rättelseyrkande"}
+    :attachments [{:id           "3a_oikaisuvaatimusosoitus_valtionavustuslaki"
+                   :old-versions "disabled"
+                   :langs        {:fi "Oikaisuvaatimusosoitus"
+                                  :sv "Rättelseyrkande"}
                    :versions [{:id          ""
                                :description "Alkuperäinen"}
                               {:id          "_2026"
@@ -23,7 +24,8 @@
                                  :description "Alkuperäinen"}]}]}
    {:group "Valtionavustusten yleisohje"
     :title "Valtionavustusten vakioehdot"
-    :attachments [{:id       "va_yleisohje"
+    :attachments [{:id           "va_yleisohje"
+                   :old-versions "hidden"
                    :langs    {:fi "Valtionavustusten yleisohje"
                               :sv "Allmänna anvisningar om statsunderstöd"}
                    :versions [{:id          ""
@@ -39,7 +41,8 @@
                               {:id          "_2023-05"
                                :description "Voimassa 15.5.2023 alkaen"}
                               {:id          "_2026-08"
-                               :description "Voimassa 4.8.2026 alkaen"}]}
+                               :description "Voimassa 4.8.2026 alkaen"
+                               :note        "Ei käytössä 1.1.2027 alkaen avautuvissa hauissa"}]}
 
                   {:id       "jotpa_vakioehdot"
                    :langs    {:fi "JOTPA: Valtionavustusten vakioehdot"

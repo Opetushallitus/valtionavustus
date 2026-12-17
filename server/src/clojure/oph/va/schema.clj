@@ -81,12 +81,14 @@
                     :version s/Str})
 
 (s/defschema LiiteAttachmentVersion {:id s/Str
-                                     :description s/Str})
+                                     :description s/Str
+                                     (s/optional-key :note) s/Str})
 
 (s/defschema LiiteAttachment {:id s/Str
                               :langs {:fi s/Str :sv s/Str}
                               :versions [LiiteAttachmentVersion]
-                              (s/optional-key :deprecated) s/Bool})
+                              (s/optional-key :deprecated) s/Bool
+                              (s/optional-key :old-versions) (s/enum "disabled" "hidden")})
 
 (s/defschema LiiteGroup {:group s/Str
                          (s/optional-key :title) s/Str

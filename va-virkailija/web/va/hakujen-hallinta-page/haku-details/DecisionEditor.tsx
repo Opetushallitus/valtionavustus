@@ -375,20 +375,22 @@ const AttachmentLiite = ({
   disabled?: boolean
 }) => {
   const { environment } = useHakujenHallintaSelector(selectLoadedInitialData)
-  const disableOldVersions =
-    attachment.id === 'va_yleisohje' ||
-    attachment.id === '3a_oikaisuvaatimusosoitus_valtionavustuslaki'
-  const showAllAvailableVersions = attachment.id === 'jotpa_vakioehdot'
-  const amountOfVersions = attachment.versions.length
-  if (attachment.versions.length > 1 || showAllAvailableVersions) {
+  const oldVersions = attachment['old-versions']
+  const latestVersionId = _.last(attachment.versions)?.id
+  const selectedVersionId = isSelected ? selectedVersions[attachment.id] : undefined
+  const versions =
+    oldVersions === 'hidden'
+      ? attachment.versions.filter((v) => v.id === latestVersionId || v.id === selectedVersionId)
+      : attachment.versions
+  if (attachment.versions.length > 1 || !attachment.deprecated) {
     return (
       <div>
-        {attachment.versions.map((v, index) => (
+        {versions.map((v) => (
           <LiiteVersion
             key={`liiteversion-${v.id}`}
             attachment={attachment}
-            isLiiteSelected={isSelected && selectedVersions[attachment.id] === v.id}
-            isDisabled={disabled || (disableOldVersions ? index + 1 < amountOfVersions : undefined)}
+            isLiiteSelected={selectedVersionId === v.id}
+            isDisabled={disabled || (oldVersions !== undefined && v.id !== latestVersionId)}
             isParentSelected={isSelected}
             versionSpec={v}
             environment={environment}
@@ -494,6 +496,9 @@ const LiiteVersion = ({
         versionSuffix={versionSpec.id}
         environment={environment}
       />
+      {versionSpec.note && (
+        <div className="decision-liite-selection__liite-version-note">({versionSpec.note})</div>
+      )}
     </div>
   )
 }

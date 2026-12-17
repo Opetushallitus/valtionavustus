@@ -58,38 +58,27 @@ test.extend({
 
     const { yleisOhjeCheckbox, yleisOhjeLiite, pakoteOhjeCheckbox, jotpaOhjeCheckbox } =
       paatosPage.locators
-    const amountOfYleisohjeet = 7
-    const yleisohjeAmountStartingFromZero = amountOfYleisohjeet - 1
-    await expect(yleisOhjeLiite).toHaveCount(amountOfYleisohjeet)
-
-    const yleisohjeCount = 6
-    await test.step('newest ohje is preselected and all are disabled', async () => {
-      await expect(yleisOhjeLiite).toHaveCount(yleisohjeCount + 1)
-      for (let i = 0; i <= yleisohjeCount; i++) {
-        const nthYleisohje = yleisOhjeLiite.nth(i)
-        await expect(nthYleisohje).toBeDisabled()
-        await expect(nthYleisohje).not.toBeChecked()
-      }
+    await test.step('only the newest yleisohje version is shown, with a note', async () => {
+      await expect(yleisOhjeLiite).toHaveCount(1)
+      await expect(yleisOhjeLiite).toHaveValue('_2026-08')
+      await expect(yleisOhjeLiite).toBeDisabled()
+      await expect(yleisOhjeLiite).not.toBeChecked()
+      await expect(
+        page.getByText('(Ei käytössä 1.1.2027 alkaen avautuvissa hauissa)')
+      ).toBeVisible()
+    })
+    await test.step('vakioehdot heading is shown', async () => {
+      await expect(
+        page.getByRole('heading', { name: 'Valtionavustusten vakioehdot' })
+      ).toBeVisible()
     })
     await test.step('add yleisohje to paatos', async () => {
       await expect(yleisOhjeCheckbox).not.toBeChecked()
       await yleisOhjeCheckbox.click()
       await expect(yleisOhjeCheckbox).toBeChecked()
       await hakemustenArviointiPage.waitForSave()
-      await expect(yleisOhjeLiite.nth(yleisohjeCount)).toBeChecked()
-    })
-    await test.step('after selecting to add yleisohje only the newest ohje is enabled and checked', async () => {
-      for (let i = 0; i <= yleisohjeAmountStartingFromZero; i++) {
-        const nthYleisohje = yleisOhjeLiite.nth(i)
-        if (i === yleisohjeAmountStartingFromZero) {
-          await expect(nthYleisohje).toBeEnabled()
-          await expect(nthYleisohje).toBeChecked()
-          await nthYleisohje.click()
-        } else {
-          await expect(nthYleisohje).toBeDisabled()
-          await expect(nthYleisohje).not.toBeChecked()
-        }
-      }
+      await expect(yleisOhjeLiite).toBeEnabled()
+      await expect(yleisOhjeLiite).toBeChecked()
     })
     await test.step('pakote ohje is enabled by default', async () => {
       await expect(pakoteOhjeCheckbox).toBeChecked()
@@ -404,12 +393,10 @@ test.extend({
       await expect(newestVersionRadio).toBeEnabled()
     })
 
-    await test.step('old versions are disabled', async () => {
-      const olderVersions = page.locator('[data-liite=va_yleisohje]:not([value="_2026-08"])')
-      const count = await olderVersions.count()
-      for (let i = 0; i < count; i++) {
-        await expect(olderVersions.nth(i)).toBeDisabled()
-      }
+    await test.step('only the selected old version and the newest are shown, old one disabled', async () => {
+      const shownVersions = page.locator('[data-liite=va_yleisohje]')
+      await expect(shownVersions).toHaveCount(2)
+      await expect(page.locator('[data-liite=va_yleisohje][value="_2021-05"]')).toBeDisabled()
     })
 
     await test.step('user can switch to newest version and decision PDF uses it', async () => {

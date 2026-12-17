@@ -598,9 +598,11 @@ export interface LiiteAttachment {
   }
   versions: LiiteAttachmentVersion[]
   deprecated?: boolean
+  'old-versions'?: 'disabled' | 'hidden'
 }
 
 export interface LiiteAttachmentVersion {
   id: string
   description: string
+  note?: string
 }
