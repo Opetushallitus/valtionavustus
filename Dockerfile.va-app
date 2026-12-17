@@ -28,7 +28,7 @@ RUN npm run build-production
 # va-base with all the Clojure stuff
 #
 # This digest contains Corretto 21.0.13.1.2 (CVE-2026-114938 fix).
-FROM amazoncorretto:21.0.13@sha256:3284a05cb82e9bceb4857f9d70788a6f72681d9070b550ae5f477b5e3dc81a5c AS va-base
+FROM amazoncorretto:21.0.13@sha256:779732beb6847388655ae5f644b834fbd1cd458c1a0b2dfa83a1ad38312819d8 AS va-base
 
 RUN dnf install -y gzip tar which && dnf clean all
 
