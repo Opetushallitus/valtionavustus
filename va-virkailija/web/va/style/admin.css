@@ -695,6 +695,7 @@ table.translation td {
     flex-basis: 100%;
     padding-left: 19px;
     font-size: 0.9em;
+    color: var(--bright-red);
 }
 
 .decision-liite-selection__liite-version label:not(.disabled),
