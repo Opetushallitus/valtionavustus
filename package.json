@@ -38,8 +38,8 @@
     "yup": "1.7.1"
   },
   "devDependencies": {
-    "@babel/core": "7.29.19",
-    "@babel/preset-env": "7.29.17",
+    "@babel/core": "7.29.20",
+    "@babel/preset-env": "7.29.20",
     "@babel/preset-react": "7.29.17",
     "@playwright/test": "1.65.1",
     "@types/big.js": "7.0.0",
