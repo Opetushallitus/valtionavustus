@@ -90,7 +90,7 @@ COPY --from=va-base /app/pom.xml /pom.xml
 #
 # va-server
 #
-FROM amazoncorretto:21.0.13-al2023-headless@sha256:c866f5213c988e77984a38565d23757334a90c788a4b384d5b4f529ddc91939f AS va-server
+FROM amazoncorretto:21.0.13-al2023-headless@sha256:51b9de15f321a9b54c5f1726db26139a244ab724a304b8c58ee0b5ca50be9611 AS va-server
 WORKDIR /app
 LABEL org.opencontainers.image.source=https://github.com/opetushallitus/valtionavustus
 COPY --from=uberjar-builder \
