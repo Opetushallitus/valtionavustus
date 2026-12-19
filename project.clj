@@ -88,7 +88,7 @@
 
                          [org.clojure/core.memoize "1.2.281"]]
 
-  :dependencies [[org.clojure/clojure "1.12.6"]
+  :dependencies [[org.clojure/clojure "1.12.8"]
                  [environ "1.2.0"]
 
                  ;; clojure libs
