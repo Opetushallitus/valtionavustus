@@ -42,7 +42,7 @@
                          ;; fixes https://nvd.nist.gov/vuln/detail/cve-2020-8908
                          [com.google.guava/guava "33.8.0-android"]
 
-                         ;; [org.postgresql/postgresql "42.7.14"] ->
+                         ;; [org.postgresql/postgresql "42.7.15"] ->
                          ;; ... -> [com.google.guava/guava "33.8.0-android"] ->
                          [org.checkerframework/checker-qual "4.4.0"]
 
@@ -131,7 +131,7 @@
                  [org.flywaydb/flyway-core ~flyway-version]
                  [org.flywaydb/flyway-database-postgresql ~flyway-version]
 
-                 [org.postgresql/postgresql "42.7.14"]
+                 [org.postgresql/postgresql "42.7.15"]
                  [org.clojure/java.jdbc "0.7.12"]
 
                  ;; emails
