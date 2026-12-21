@@ -6,6 +6,7 @@
             [oph.va.virkailija.va-code-values-data :as va-code-values]
             [oph.va.routes :as va-routes]
             [oph.va.hakija.api :as hakija-api]
+            [oph.va.hakija.jotpa :refer [is-jotpa-avustushaku]]
             [oph.va.virkailija.authorization :as authorization]
             [oph.va.decision-liitteet :as decision-liitteet]
             [oph.common.datetime :as datetime]
@@ -193,10 +194,15 @@
      :id      attachment-id
      :version (:id (last (:versions attachment)))}))
 
-(defn- default-liitteet [haku-type]
+(defn- default-vakioehdot-id [haku-type jotpa?]
+  (cond
+    jotpa? "jotpa_vakioehdot"
+    (= haku-type "yleisavustus") "yleisavustus_vakioehdot"
+    :else "hankeavustus_vakioehdot"))
+
+(defn- default-liitteet [haku-type jotpa?]
   [(latest-liite "Oikaisuvaatimusosoitus" "3a_oikaisuvaatimusosoitus_valtionavustuslaki")
-   (latest-liite "Valtionavustusten yleisohje"
-                 (if (= haku-type "yleisavustus") "yleisavustus_vakioehdot" "hankeavustus_vakioehdot"))])
+   (latest-liite "Valtionavustusten yleisohje" (default-vakioehdot-id haku-type jotpa?))])
 
 (defn create-new-avustushaku [tx base-haku-id identity]
   (let [created-at (clj-time/now)
@@ -206,11 +212,11 @@
         {:keys [name selection-criteria self-financing-percentage focus-areas]} (:content base-haku)
         haku-type (:haku-type base-haku)
         form-id (:form base-haku)
+        avustushaku (hakija-api/get-avustushaku base-haku-id)
         decision (merge (dissoc (:decision base-haku) :liitteet)
                         {:updatedAt created-at
-                         :liitteet (default-liitteet haku-type)})
+                         :liitteet (default-liitteet haku-type (is-jotpa-avustushaku avustushaku))})
         operational-unit-id (:operational-unit-id base-haku)
-        avustushaku (hakija-api/get-avustushaku base-haku-id)
         loppuselvitys-id (:form_loppuselvitys avustushaku)
         valiselvitys-id (:form_valiselvitys avustushaku)
         muutoshakukelpoinen true

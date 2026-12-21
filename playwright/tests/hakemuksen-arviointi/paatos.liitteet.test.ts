@@ -4,6 +4,7 @@ import { muutoshakemusTest as test } from '../../fixtures/muutoshakemusTest'
 import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { getPdfFirstPageTextContent } from '../../utils/pdfUtil'
 import { PaatosPage } from '../../pages/virkailija/hakujen-hallinta/PaatosPage'
+import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { waitForSave } from '../../pages/virkailija/hakujen-hallinta/CommonHakujenHallintaPage'
 import type { Blob } from 'node:buffer'
 import { createJotpaCodes } from '../../fixtures/JotpaTest'
@@ -310,6 +311,15 @@ test.extend({
           })
         })
       })
+    })
+
+    await test.step('Copying a JOTPA haku preselects JOTPA vakioehdot', async () => {
+      const hakujenHallintaPage = new HakujenHallintaPage(page)
+      await hakujenHallintaPage.navigate(avustushakuID)
+      const copiedHakuID = await hakujenHallintaPage.copyCurrentHaku()
+      await paatosPage.navigateTo(copiedHakuID)
+      await expect(paatosPage.locators.jotpaOhjeCheckbox).toBeChecked()
+      await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).not.toBeChecked()
     })
   }
 )
