@@ -24,12 +24,14 @@
                                  :description "Alkuperäinen"}]}]}
    {:group "Valtionavustusten yleisohje"
     :title "Valtionavustusten vakioehdot"
-    :attachments [{:id       "hankeavustus_vakioehdot"
+    :attachments [{:id        "hankeavustus_vakioehdot"
+                   :haku-type "erityisavustus"
                    :langs    {:fi "Opetushallituksen hankeavustusten vakioehdot"
                               :sv "Standardvillkor för Utbildningsstyrelsens projektunderstöd"}
                    :versions [{:id          "_2027-01"
                                :description "Voimassa 1.1.2027 alkaen"}]}
-                  {:id       "yleisavustus_vakioehdot"
+                  {:id        "yleisavustus_vakioehdot"
+                   :haku-type "yleisavustus"
                    :langs    {:fi "Opetushallituksen yleisavustuksen vakioehdot"
                               :sv "Standardvillkor för Utbildningsstyrelsens allmänna understöd"}
                    :versions [{:id          "_2027-01"

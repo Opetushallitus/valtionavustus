@@ -598,6 +598,7 @@ export interface LiiteAttachment {
   }
   versions: LiiteAttachmentVersion[]
   deprecated?: boolean
+  'haku-type'?: AvustushakuType
   'old-versions'?: 'disabled' | 'hidden'
 }
 

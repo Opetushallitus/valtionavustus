@@ -126,6 +126,16 @@ table.translation td {
     margin-top: 20px;
 }
 
+#haku-edit #set-haku-type .haku-type-warning {
+    margin-top: 6px;
+}
+
+.haku-type-warning,
+.decision-liite-selection__liite-warning {
+    font-size: 0.9em;
+    color: var(--form-label-black);
+}
+
 #haku-edit #set-maksuerat input[type="radio"]+label,
 #haku-edit #set-academysize input[type="radio"]+label {
     text-transform: none;
@@ -696,6 +706,10 @@ table.translation td {
     padding-left: 19px;
     font-size: 0.9em;
     color: var(--bright-red);
+}
+
+.decision-liite-selection__liite-warning {
+    margin-left: 22px;
 }
 
 .decision-liite-selection__liite-version label:not(.disabled),

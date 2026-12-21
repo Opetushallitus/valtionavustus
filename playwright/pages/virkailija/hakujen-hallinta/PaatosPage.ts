@@ -40,6 +40,7 @@ export function PaatosPage(page: Page) {
     jotpaOhjeCheckbox: page.locator('input[value="jotpa_vakioehdot"]'),
     hankeavustusVakioehdotCheckbox: page.locator('input[value="hankeavustus_vakioehdot"]'),
     yleisavustusVakioehdotCheckbox: page.locator('input[value="yleisavustus_vakioehdot"]'),
+    vakioehdotHakuTypeWarning: page.getByTestId(/^attachment-haku-type-warning-/),
     yleisOhjeLiite: page.locator('[data-liite=va_yleisohje]'),
     oikaisuvaatimus3aCheckbox: page.locator(
       'input[value="3a_oikaisuvaatimusosoitus_valtionavustuslaki"]'

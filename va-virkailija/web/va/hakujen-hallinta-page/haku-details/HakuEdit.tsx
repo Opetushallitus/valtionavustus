@@ -3,7 +3,7 @@ import moment, { Moment } from 'moment'
 
 import DateUtil from 'soresu-form/web/DateUtil'
 import FormUtil from 'soresu-form/web/form/FormUtil'
-import { AVUSTUSHAKU_STATUSES, AvustushakuStatus, HelpTexts } from 'soresu-form/web/va/types'
+import { AVUSTUSHAKU_STATUSES, AvustushakuStatus, HelpTexts, Liite } from 'soresu-form/web/va/types'
 
 import { HakuRoles } from './HakuRoles'
 import AutoCompleteCodeValue, { CodeType } from '../../common-components/AutoCompleteCodeValue'
@@ -61,7 +61,7 @@ export const HakuEdit = () => {
 
 const HakuEditor = () => {
   const avustushaku = useCurrentAvustushaku()
-  const { codeOptions, lainsaadantoOptions, helpTexts, userInfo } =
+  const { codeOptions, lainsaadantoOptions, helpTexts, userInfo, decisionLiitteet } =
     useHakujenHallintaSelector(selectLoadedInitialData)
   const loadingAvustushaku = useHakujenHallintaSelector(
     (state) => state.haku.loadStatus.loadingAvustushaku
@@ -400,6 +400,7 @@ const HakuEditor = () => {
             disabled={!allowAllHakuEdits}
             onChange={onChangeImmediate}
             helpTexts={helpTexts}
+            showVakioehdotWarning={hasVakioehdotForOtherHakuType(decisionLiitteet, avustushaku)}
           />
           <AcademySize
             value={avustushaku.is_academysize}
@@ -963,14 +964,32 @@ const FocusArea = ({
   )
 }
 
+const hasVakioehdotForOtherHakuType = (
+  decisionLiitteet: Liite[],
+  avustushaku: VirkailijaAvustushaku
+) =>
+  (avustushaku.decision?.liitteet ?? []).some((selected) => {
+    const attachmentHakuType = decisionLiitteet
+      .find((group) => group.group === selected.group)
+      ?.attachments.find((attachment) => attachment.id === selected.id)?.['haku-type']
+    return attachmentHakuType !== undefined && attachmentHakuType !== avustushaku['haku-type']
+  })
+
 type HakuTypeProps = {
   hakuType: string
   disabled: boolean
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   helpTexts: HelpTexts
+  showVakioehdotWarning: boolean
 }
 
-const HakuType = ({ hakuType, disabled, onChange, helpTexts }: HakuTypeProps) => {
+const HakuType = ({
+  hakuType,
+  disabled,
+  onChange,
+  helpTexts,
+  showVakioehdotWarning,
+}: HakuTypeProps) => {
   const options = [
     {
       htmlId: 'set-haku-type-yleisavustus',
@@ -1009,6 +1028,11 @@ const HakuType = ({ hakuType, disabled, onChange, helpTexts }: HakuTypeProps) =>
         />
       </h3>
       <fieldset className="soresu-radiobutton-group">{options}</fieldset>
+      {showVakioehdotWarning && (
+        <div className="haku-type-warning" data-test-id="haku-type-vakioehdot-warning">
+          Huom! Päätös-välilehdellä valitut vakioehdot eivät vastaa avustuslajia. Tarkista valinta.
+        </div>
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { SelvityksienAikarajat } from './SelvityksienAikarajat'
 import { Lahetys, Tapahtumaloki } from './Tapahtumaloki'
 import { LastUpdated } from './LastUpdated'
 import {
+  AvustushakuType,
   DecisionLiite,
   HelpTexts,
   Language,
@@ -262,6 +263,7 @@ const DateField = (props: DateFieldProps) => {
 
 const LiiteGroup = ({
   liite,
+  hakuType,
   helpTexts,
   selectedLiitteet,
   selectedVersions,
@@ -270,6 +272,7 @@ const LiiteGroup = ({
   disabled,
 }: {
   liite: Liite
+  hakuType: AvustushakuType
   helpTexts: HelpTexts
   selectedLiitteet: Record<string, string>
   selectedVersions: Record<string, string | undefined>
@@ -293,6 +296,7 @@ const LiiteGroup = ({
           key={attachment.id}
           attachment={attachment}
           groupId={liite.group}
+          hakuType={hakuType}
           selectedLiitteet={selectedLiitteet}
           selectedVersions={selectedVersions}
           onChangeLiite={onChangeLiite}
@@ -412,6 +416,7 @@ const AttachmentLiite = ({
 const LiiteComponent = ({
   attachment,
   groupId,
+  hakuType,
   selectedLiitteet,
   selectedVersions,
   onChangeLiite,
@@ -420,6 +425,7 @@ const LiiteComponent = ({
 }: {
   attachment: LiiteAttachment
   groupId: string
+  hakuType: AvustushakuType
   selectedLiitteet: Record<string, string>
   selectedVersions: Record<string, string | undefined>
   onChangeLiite: (e: React.ChangeEvent<HTMLInputElement>) => void
@@ -427,6 +433,9 @@ const LiiteComponent = ({
   disabled: boolean
 }) => {
   const isSelected = selectedLiitteet[groupId] === attachment.id
+  const attachmentHakuType = attachment['haku-type']
+  const isHakuTypeMismatch =
+    isSelected && attachmentHakuType !== undefined && attachmentHakuType !== hakuType
   // Deprecated liitteet (e.g. 3b/3c) stay visible and checked on old hakus
   // but cannot be newly selected.
   const isDeprecated = attachment.deprecated === true
@@ -454,6 +463,14 @@ const LiiteComponent = ({
         disabled={disabled}
         onChangeLiiteVersions={onChangeLiiteVersions}
       />
+      {isHakuTypeMismatch && (
+        <div
+          className="decision-liite-selection__liite-warning"
+          data-test-id={`attachment-haku-type-warning-${attachment.id}`}
+        >
+          Huom! Valitut vakioehdot eivät vastaa haun avustuslajia ({hakuType}). Tarkista valinta.
+        </div>
+      )}
     </div>
   )
 }
@@ -664,6 +681,7 @@ const LiitteetSelection = ({
           <LiiteGroup
             key={`Liitegroup-${liite.group}`}
             liite={liite}
+            hakuType={avustushaku['haku-type']}
             selectedLiitteet={selectedLiitteet}
             helpTexts={helpTexts}
             onChangeLiite={onChangeLiite}

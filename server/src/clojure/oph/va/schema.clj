@@ -88,6 +88,7 @@
                               :langs {:fi s/Str :sv s/Str}
                               :versions [LiiteAttachmentVersion]
                               (s/optional-key :deprecated) s/Bool
+                              (s/optional-key :haku-type) HakuType
                               (s/optional-key :old-versions) (s/enum "disabled" "hidden")})
 
 (s/defschema LiiteGroup {:group s/Str

@@ -47,20 +47,41 @@ defaultValues('Copying haku', async ({ page }) => {
     await paatosPage.navigateTo(copiedHakuID)
     await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).toBeChecked()
     await expect(paatosPage.locators.yleisavustusVakioehdotCheckbox).not.toBeChecked()
+    await expect(paatosPage.locators.vakioehdotHakuTypeWarning).toBeHidden()
   })
 
   await test.step('Vakioehdot matching the yleisavustus haku type are selected automatically', async () => {
-    await hakujenHallinta.navigate(copiedHakuID)
+    const haunTiedotPage = await hakujenHallinta.navigate(copiedHakuID)
     await expect(page.locator('#set-haku-type-yleisavustus')).toBeEnabled()
+    await expect(haunTiedotPage.locators.vakioehdotHakuTypeWarning).toBeHidden()
     await page.locator('#set-haku-type').getByText('Yleisavustus', { exact: true }).click()
     await expect(page.locator('#set-haku-type-yleisavustus')).toBeChecked()
     await waitForSaveWithError(page)
+    await expect(haunTiedotPage.locators.vakioehdotHakuTypeWarning).toHaveText(
+      'Huom! Päätös-välilehdellä valitut vakioehdot eivät vastaa avustuslajia. Tarkista valinta.'
+    )
     const yleisavustusCopyID = await hakujenHallinta.copyCurrentHaku()
     const paatosPage = PaatosPage(hakujenHallinta.page)
     await paatosPage.navigateTo(yleisavustusCopyID)
     await expect(paatosPage.locators.yleisavustusVakioehdotCheckbox).toBeChecked()
     await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).not.toBeChecked()
+    await expect(paatosPage.locators.vakioehdotHakuTypeWarning).toBeHidden()
     await hakujenHallinta.navigate(copiedHakuID)
+  })
+
+  await test.step('Päätös tab warns while the selected vakioehdot do not match the haku type', async () => {
+    const paatosPage = PaatosPage(hakujenHallinta.page)
+    await paatosPage.navigateTo(copiedHakuID)
+    await expect(paatosPage.locators.hankeavustusVakioehdotCheckbox).toBeChecked()
+    await expect(paatosPage.locators.vakioehdotHakuTypeWarning).toHaveText(
+      'Huom! Valitut vakioehdot eivät vastaa haun avustuslajia (yleisavustus). Tarkista valinta.'
+    )
+    await paatosPage.locators.yleisavustusVakioehdotCheckbox.check()
+    await waitForSaveWithError(page)
+    await expect(paatosPage.locators.vakioehdotHakuTypeWarning).toBeHidden()
+    const haunTiedotPage = await hakujenHallinta.navigate(copiedHakuID)
+    await expect(page.locator('#set-haku-type-yleisavustus')).toBeChecked()
+    await expect(haunTiedotPage.locators.vakioehdotHakuTypeWarning).toBeHidden()
   })
 
   await test.step('changing väliselvitys and loppuselvitys on the copied avustushaku does not change the original selvitys values', async () => {

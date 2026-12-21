@@ -11,6 +11,7 @@ export const HaunTiedotPage = (page: Page) => {
   const common = CommonHakujenHallintaPage(page)
   const painopistealueet = page.locator('table#focus-areas')
   const locators = {
+    vakioehdotHakuTypeWarning: page.getByTestId('haku-type-vakioehdot-warning'),
     hakuName: {
       fi: page.locator('#haku-name-fi'),
       sv: page.locator('#haku-name-sv'),
