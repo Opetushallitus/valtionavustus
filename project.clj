@@ -47,7 +47,7 @@
                          [org.checkerframework/checker-qual "4.4.0"]
 
                          ;; ... -> [clout "2.2.1"] ->
-                         [instaparse "1.5.0"]
+                         [instaparse "1.5.2"]
 
                          ;; [clj-pdf "2.8.2"] ->
                          ;; [buddy/buddy-sign "3.6.1-359"] -> [buddy/buddy-core "1.12.0-430"] ->
