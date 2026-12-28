@@ -46,7 +46,7 @@
 (defn parse-ticket [logout-request]
   (let [parsed-ticket (parse-ticket-inner logout-request)]
     (if (nil? parsed-ticket)
-      (log/error "Could not parse ticket from CAS request: " logout-request)
+      (log/error "Could not parse ticket from CAS logout request")
       parsed-ticket)))
 
 (defn validate-service-ticket [^String service ^String cas-ticket]

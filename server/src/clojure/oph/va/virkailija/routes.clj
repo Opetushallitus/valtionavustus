@@ -661,7 +661,7 @@
     (if original-url original-url "/")))
 
 (defn- redirect-to-loggged-out-page [request extra-query-params]
-  (resp/redirect (str "/login/logged-out" (query-string-for-login (:query-params request) extra-query-params []))))
+  (resp/redirect (str "/login/logged-out" (query-string-for-login (:query-params request) extra-query-params ["ticket" :ticket]))))
 
 (compojure-api/defroutes login-routes
   "Authentication"
@@ -672,14 +672,14 @@
     :summary "Handle login CAS ticket and logout callback from cas"
     (try
       (if ticket
-        (if (authentication/authenticate ticket virkailija-login-url)
+        (if-let [session (authentication/authenticate ticket virkailija-login-url)]
           (-> (resp/redirect (url-after-login request))
-              (assoc :session {:cas-ticket ticket}))
+              (assoc :session session))
           (redirect-to-loggged-out-page request {"not-permitted" "true"}))
         (redirect-to-loggged-out-page request {}))
       (catch Exception e
         (if (and (.getMessage e) (.contains (.getMessage e) "INVALID_TICKET"))
-          (log/warn "Invalid ticket: " (.toString e))
+          (log/warn "Invalid CAS ticket")
           (log/error "Error in login ticket handling" e))
         (redirect-to-loggged-out-page request {"error" "true"}))))
 

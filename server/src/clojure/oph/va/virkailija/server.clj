@@ -145,6 +145,7 @@
         hakija-url (clojure.string/join "" (drop-last (-> config :server :url :fi)))
         handler (as-> #'all-routes h
                   (authenticator h)
+                  (auth/wrap-request-identity h)
                   (ring-session-timeout/wrap-absolute-session-timeout
                    h {:timeout (-> config :server :session-timeout-in-s)
                       :timeout-handler redirect-to-login})
