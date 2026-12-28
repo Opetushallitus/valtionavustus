@@ -1,6 +1,7 @@
 (ns oph.common.server
   (:use [org.httpkit.server :only [run-server]])
   (:require [clojure.tools.logging :as log]
+            [oph.common.logging :as logging]
             [ring.middleware.conditional :refer [if-url-doesnt-match]]
             [ring.middleware.logger :refer [wrap-with-logger]]
             [ring.middleware.ssl :refer [wrap-hsts]]
@@ -35,9 +36,22 @@
       (stop)
       (check-and-shutdown))))
 
+(defn- log-response [{:keys [info error]} request {:keys [status]} elapsed-ms]
+  (let [write-log (if (and (number? status) (>= status 500)) error info)]
+    (write-log (str (logging/request-summary request) " " status " " elapsed-ms "ms"))))
+
+(defn- log-request-failure [{:keys [error]} request exception elapsed-ms]
+  (error (str (logging/request-summary request) " " (.getName (class exception)) " " elapsed-ms "ms")))
+
+(defn- wrap-access-logger [handler]
+  (wrap-with-logger handler
+                    :pre-logger (constantly nil)
+                    :post-logger log-response
+                    :exception-logger log-request-failure))
+
 (defn wrap-logger [handler]
   (if (-> config :server :enable-access-log?)
-    (if-url-doesnt-match handler #"/api/healthcheck" wrap-with-logger)
+    (if-url-doesnt-match handler #"/api/healthcheck" wrap-access-logger)
     handler))
 
 (defn wrap-hsts-when-enabled [handler]

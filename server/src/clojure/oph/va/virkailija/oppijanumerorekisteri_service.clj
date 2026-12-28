@@ -52,7 +52,8 @@
 (defn try-parse-person-from-response [response]
   (try
     (json/read-str (:body response) :key-fn keyword)
-    (catch Exception e (throw (Exception. (str "Parsing body from response failed. Response: " response "\nError: " (.getMessage e)))))))
+    (catch Exception _
+      (throw (Exception. (str "Parsing oppijanumerorekisteri response failed, status " (:status response)))))))
 
 (defn try-response->va-user-info [response]
   (person->va-user-info (try-parse-person-from-response response)))
@@ -63,7 +64,7 @@
               (map (fn [r]
                      (cond (= (:status r) 404) nil
                            (= (:status r) 200) (try-response->va-user-info r)
-                           :else (throw (Exception. (str "Fetching person from oppijanumerorekisteri failed" r)))))))
+                           :else (throw (Exception. (str "Fetching person from oppijanumerorekisteri failed, status " (:status r))))))))
          (try-response->va-user-info first-response)))
 
 (defn get-all-people [person-oids]

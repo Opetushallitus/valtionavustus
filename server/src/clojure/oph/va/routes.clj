@@ -5,6 +5,7 @@
             [compojure.api.sweet :as compojure-api]
             [clj-time.core :as t]
             [oph.common.datetime :as datetime]
+            [oph.common.logging :as logging]
             [oph.va.environment :as environment]
             [oph.va.schema :refer :all]
             [schema.core :as s]
@@ -38,7 +39,7 @@
     :body [stacktrace (compojure-api/describe s/Any "JavaScript stack trace")]
     :return nil
     :summary "Sends client errors to serverside"
-    (log/error stacktrace)
+    (log/error (logging/redact-credentials stacktrace))
     (ok)))
 
 (defmulti avustushaku-phase (fn [avustushaku] [(:status avustushaku)

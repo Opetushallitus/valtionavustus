@@ -6,6 +6,7 @@
             [buddy.auth.middleware :refer [wrap-authentication]]
             [clojure.tools.logging :as log]
             [oph.common.background-job-supervisor :as job-supervisor]
+            [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.common.email :as email]
             [oph.soresu.common.config :refer [config]]
@@ -14,8 +15,8 @@
             [oph.va.virkailija.db.migrations :as virkailija-dbmigrations]
             [oph.va.hakija.officer-edit-auth :refer [officer-edit-auth-backend]]))
 
-(defn- startup [config]
-  (log/info "Startup, with configuration:" config)
+(defn- startup []
+  (log/info "Starting va-hakija with configuration" (logging/config-for-log config))
   (dbmigrations/migrate "db/migration/hakija"
                         "oph/va/hakija/db/migrations")
   (virkailija-dbmigrations/migrate "db/migration/virkailija"
@@ -61,7 +62,7 @@
     (server/start-server {:host host
                           :port port
                           :routes handler
-                          :on-startup (partial startup config)
+                          :on-startup startup
                           :on-shutdown shutdown
                           :threads threads
                           :attachment-max-size attachment-max-size})))

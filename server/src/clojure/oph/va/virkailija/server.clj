@@ -11,6 +11,7 @@
             [buddy.auth.backends.session :as buddy-session]
             [clojure.tools.logging :as log]
             [oph.common.email :as common-email]
+            [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.common.background-job-supervisor :as job-supervisor]
             [oph.soresu.common.config :refer [config environment]]
@@ -26,7 +27,7 @@
             [oph.va.virkailija.healthcheck :as healthcheck]))
 
 (defn- startup [config]
-  (log/info "Startup, with configuration: " config)
+  (log/info "Starting va-virkailija with configuration" (logging/config-for-log config))
   (hakija-dbmigrations/migrate "db/migration/hakija"
                                "oph/va/hakija/db/migrations")
   (dbmigrations/migrate "db/migration/virkailija"

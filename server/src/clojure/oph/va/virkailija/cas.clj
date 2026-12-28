@@ -1,11 +1,20 @@
 (ns oph.va.virkailija.cas
   (:require [clojure.data.json :as json]
+            [clojure.string :as string]
             [oph.common.caller-id :as caller-id]
+            [oph.common.logging :as logging]
             [oph.common.retry :as retry]
             [oph.soresu.common.config :refer [config]]
             [org.httpkit.client :as hk-client]
             [clojure.tools.logging :as log]
             [clojure.xml :as xml]))
+
+(defn log-ticket-error [^Exception e]
+  (let [message (or (.getMessage e) "")]
+    (cond
+      (string/includes? message "INVALID_TICKET") (log/warn "Invalid CAS ticket")
+      (string/includes? message "INVALID_SERVICE") (log/warn "Invalid service in CAS ticket")
+      :else (log/error (logging/exception-for-log e) "Error in CAS ticket handling"))))
 
 (defn get-tgt []
   (let [opintopolku-url (-> config :opintopolku :url)
@@ -13,8 +22,8 @@
         password (get-in config [:opintopolku :cas-service-password])
         tgt-response @(hk-client/post (str opintopolku-url "/cas/v1/tickets") {:form-params {:username username :password password}})
         location-header (-> tgt-response :headers :location)]
-    (when (clojure.string/blank? location-header)
-      (throw (Exception. (str "Unexpected CAS " (:status tgt-response) " response when getting TGT: " (:body tgt-response)))))
+    (when (string/blank? location-header)
+      (throw (Exception. (str "Unexpected CAS " (:status tgt-response) " response when getting TGT"))))
     (re-find (re-pattern "TGT-.*") location-header)))
 
 (defn get-st [tgt service-url]

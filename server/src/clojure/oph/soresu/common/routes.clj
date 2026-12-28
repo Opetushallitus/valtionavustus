@@ -1,6 +1,6 @@
 (ns oph.soresu.common.routes
   (:require [ring.util.http-response :refer :all]
-            [ring.util.request :as req]
+            [oph.common.logging :as logging]
             [ring.util.response :as resp]
             [schema.utils :as schema]
             [compojure.api.exception :as compojure-ex]
@@ -24,18 +24,19 @@
     (compojure-ex/stringify-error data)))
 
 (defn exception-handler [^Exception ex data request]
-  (log/error ex "Unknown 500 Internal Server Error" " Method" (:request-method request) " Url" (req/request-url request))
+  (log/error (logging/exception-for-log ex) "Unknown 500 Internal Server Error" (logging/request-summary request))
   (internal-server-error {:type "unknown-exception"
                           :class (.getName (.getClass ex))}))
 
 (defn compojure-error-handler [^Exception ex data request]
   (let [error-type (:type data)
         error-str  (stringify-error ex data)
-        error-desc (str error-type " Method " (:request-method request) " Url " (req/request-url request))]
+        error-desc (str error-type " " (logging/request-summary request))
+        logged-ex (logging/exception-for-log ex)]
     (if (some #{error-type} [::compojure-ex/request-parsing ::compojure-ex/request-validation])
       (do
-        (log/warn ex "400 Bad Request" error-desc)
+        (log/warn logged-ex "400 Bad Request" error-desc)
         (bad-request {:errors error-str}))
       (do
-        (log/error ex "500 Internal Server Error" error-desc)
+        (log/error logged-ex "500 Internal Server Error" error-desc)
         (internal-server-error {:errors error-str})))))

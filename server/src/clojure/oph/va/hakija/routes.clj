@@ -10,6 +10,7 @@
             [ring.swagger.json-schema-dirty]  ; for schema.core/conditional
             [schema.core :as s]
             [oph.common.datetime :as datetime]
+            [oph.common.logging :as logging]
             [oph.soresu.common.config :refer [config-simple-name]]
             [oph.soresu.common.routes :refer :all]
             [oph.va.schema :refer :all]
@@ -38,7 +39,7 @@
   (compojure-api/GET "/" [] (on-healthcheck))
 
   (compojure-api/POST "/csp-report" request
-    (log/info "CSP:" (slurp (:body request)))
+    (log/info "CSP:" (logging/redact-credentials (slurp (:body request))))
     (ok {:ok "ok"}))
 
   (compojure-api/HEAD "/" [] (on-healthcheck)))

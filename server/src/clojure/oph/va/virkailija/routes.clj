@@ -7,6 +7,7 @@
             [compojure.route :as compojure-route]
             [oph.common.email :as common-email]
             [oph.common.email-utils :as email-utils]
+            [oph.common.logging :as logging]
             [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :refer [query execute!]]
             [oph.soresu.common.koodisto :as koodisto]
@@ -18,6 +19,7 @@
             [oph.va.virkailija.application-routes :as application-routes]
             [oph.va.virkailija.authentication :as authentication]
             [oph.va.virkailija.avustushaku-routes :refer [avustushaku-routes]]
+            [oph.va.virkailija.cas :as cas]
             [oph.va.virkailija.db :as virkailija-db]
             [oph.va.virkailija.decision :as decision]
             [oph.va.virkailija.external :as external]
@@ -115,7 +117,7 @@
   (compojure-api/HEAD "/" [] (on-healthcheck))
 
   (compojure-api/POST "/csp-report" request
-    (log/info "CSP:" (slurp (:body request)))
+    (log/info "CSP:" (logging/redact-credentials (slurp (:body request))))
     (ok {:ok "ok"}))
 
   (compojure-api/GET
@@ -267,7 +269,7 @@
   (compojure-api/POST "/csp-report-uri" []
     :body [body s/Any]
     :return {:ok s/Str}
-    (log/info "csp report" (:source-file (:csp-report body)))
+    (log/info "csp report" (logging/redact-credentials (:source-file (:csp-report body))))
     (ok {:ok "ok"}))
 
   (compojure-api/POST "/send-valiselvitys-tarkastamatta-notifications" []
@@ -678,9 +680,7 @@
           (redirect-to-loggged-out-page request {"not-permitted" "true"}))
         (redirect-to-loggged-out-page request {}))
       (catch Exception e
-        (if (and (.getMessage e) (.contains (.getMessage e) "INVALID_TICKET"))
-          (log/warn "Invalid CAS ticket")
-          (log/error "Error in login ticket handling" e))
+        (cas/log-ticket-error e)
         (redirect-to-loggged-out-page request {"error" "true"}))))
 
   (compojure-api/POST "/cas" []

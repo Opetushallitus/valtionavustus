@@ -23,7 +23,7 @@
       <AppenderRef ref="ApplicationLog"/>
       <AppenderRef ref="PagerdutyEventsApi"/>
     </Logger>
-    <Logger name="ring" level="trace" additivity="false">
+    <Logger name="ring" level="info" additivity="false">
       <AppenderRef ref="AccessLog"/>
     </Logger>
     <!-- Hikari logs pool stats every 30 s at debug level. The db-pool-exhausted alarm reads them,

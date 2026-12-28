@@ -1,6 +1,5 @@
 (ns oph.va.virkailija.external
-  (:require [clojure.tools.logging :as log]
-            [compojure.api.sweet :as compojure-api]
+  (:require [compojure.api.sweet :as compojure-api]
             [oph.soresu.common.config :refer [config without-authentication?]]
             [oph.va.virkailija.cas :as cas]
             [oph.va.virkailija.external-data :as external-data]
@@ -25,10 +24,7 @@
         (response/ok (external-data/get-grants-for-year year))
         (response/unauthorized {:error "Unauthorized"}))
       (catch Exception e
-        (cond
-          (and (.getMessage e) (.contains (.getMessage e) "INVALID_TICKET")) (log/warn "Invalid ticket: " (str e))
-          (and (.getMessage e) (.contains (.getMessage e) "INVALID_SERVICE")) (log/warn "Invalid service in ticket: " (str e))
-          :else (log/error "Error in login ticket handling" e))
+        (cas/log-ticket-error e)
         (response/unauthorized {:error "Unauthorized"}))))
 
   (compojure-api/GET "/avustushaku/:avustushaku-id/hakemukset" request
@@ -42,10 +38,7 @@
         (response/ok (external-data/get-applications-by-grant-id avustushaku-id))
         (response/unauthorized {:error "Unauthorized"}))
       (catch Exception e
-        (cond
-          (and (.getMessage e) (.contains (.getMessage e) "INVALID_TICKET")) (log/warn "Invalid ticket: " (str e))
-          (and (.getMessage e) (.contains (.getMessage e) "INVALID_SERVICE")) (log/warn "Invalid service in ticket: " (str e))
-          :else (log/error "Error in login ticket handling" e))
+        (cas/log-ticket-error e)
         (response/unauthorized {:error "Unauthorized"}))))
 
   (compojure-api/GET "/hankkeet/" request

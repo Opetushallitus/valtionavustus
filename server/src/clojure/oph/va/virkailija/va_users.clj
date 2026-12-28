@@ -4,6 +4,7 @@
             [oph.va.virkailija.oppijanumerorekisteri-service :as oppijanumerorekisteri]
             [oph.va.virkailija.db :as virkailija-db]
             [oph.common.background-job-supervisor :as job-supervisor]
+            [oph.common.logging :as logging]
             [clojure.string :as string]
             [clojure.core.async :refer [>!! alts! go chan timeout]]
             [clojure.tools.logging :as log]))
@@ -57,7 +58,7 @@
          (let [updated-values {:failures (+ failures 1)
                                :refresh-interval-ms (* refresh-interval-ms 2)}]
            (log/logf (if (> (:failures updated-values) 5) :error :warn)
-                     e
+                     (logging/exception-for-log e)
                      "Failed updating VA users cache (%d time(s) in a row), retrying in %.0f secs..."
                      (:failures updated-values)
                      (double (/ (:refresh-interval-ms updated-values) 1000)))
