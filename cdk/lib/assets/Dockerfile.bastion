@@ -1,4 +1,4 @@
-FROM amazonlinux:2027@sha256:8befd268d88e5ee7d32a4284bd38cf024ebdfdb89d709b53e961b0a5b89591d5
+FROM amazonlinux:2027@sha256:a3b7c0c23cfada0d4b8f649aae773488e13263aa6309df093e4e15a8a866fd0b
 
 RUN yum install -y \
     procps \
