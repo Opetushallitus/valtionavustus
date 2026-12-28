@@ -15,7 +15,10 @@ export function PaatosPage(page: Page) {
   const loppuselvitysPaiva = page.getByTestId('loppuselvityksen-aikaraja')
 
   const locators = {
-    sendPaatokset: (amount: number = 1) => page.locator(`text="Lähetä ${amount} päätöstä"`),
+    sendPaatokset: (amount = 1, total = amount) => {
+      const count = amount === total ? amount : `${amount}/${total}`
+      return page.locator(`text="Lähetä ${count} päätöstä"`)
+    },
     hankkeenAlkamisPaiva: alkamisPaiva.locator(datePicker),
     hankkeenAlkamisPaivaLabel: alkamisPaiva.locator(label),
     hankkeenPaattymisPaiva: paattymisPaiva.locator(datePicker),
@@ -103,8 +106,8 @@ export function PaatosPage(page: Page) {
     await expect(page.locator('text=Päätökset luotu uudelleen')).toBeVisible()
   }
 
-  async function sendPaatos(amount = 1) {
-    await locators.sendPaatokset(amount).click()
+  async function sendPaatos(amount = 1, { total = amount, expectedLahetykset = 1 } = {}) {
+    await locators.sendPaatokset(amount, total).click()
     const [sendPaatoksetResponse] = await Promise.all([
       page.waitForResponse(
         (resp) => resp.url().includes('/api/paatos/sendall/') && resp.request().method() === 'POST',
@@ -118,7 +121,9 @@ export function PaatosPage(page: Page) {
       sendPaatoksetResponse.ok(),
       `Expected /api/paatos/sendall/ to return success status, got ${sendPaatoksetResponse.status()}`
     ).toBeTruthy()
-    await expect(page.locator('.tapahtumaloki .entry')).toHaveCount(1, { timeout: 30_000 })
+    await expect(page.locator('.tapahtumaloki .entry')).toHaveCount(expectedLahetykset, {
+      timeout: 30_000,
+    })
   }
 
   async function isRatkaistu(avustushakuID: number) {

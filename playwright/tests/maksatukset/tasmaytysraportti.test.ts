@@ -39,8 +39,9 @@ async function downloadToBlob(download: Download): Promise<Blob> {
   return new Blob([Buffer.concat(downloadBufs)])
 }
 
-async function sendTasmaytysraporttiEmail(page: Page) {
+async function sendTasmaytysraporttiEmail(page: Page, force = true) {
   return await page.request.get(`${VIRKAILIJA_URL}/api/test/send-excel-tasmaytysraportti`, {
+    params: { force },
     failOnStatusCode: true,
   })
 }
@@ -131,6 +132,21 @@ ohessa VA-järjestelmän automaattisesti luoma VA-maksatusten täsmäytysraportt
       expect(sheet!.I2.v).toEqual(99999)
       expect(sheet!.J2.v).toEqual(`essi.esittelija@example.com`)
       expect(sheet!.K2.v).toEqual(`hygge.hyvaksyja@example.com`)
+    })
+
+    await test.step('scheduled raportti is not sent again in the same month', async () => {
+      const emailsBefore = await getTasmaytysraporttiEmails()
+      await sendTasmaytysraporttiEmail(page, false)
+      // The forced email is sent after the scheduled one, so once it arrives a wrongly sent one would be there too
+      await sendTasmaytysraporttiEmail(page)
+      await expect
+        .poll(async () => {
+          const emails = await getTasmaytysraporttiEmails()
+          return emails.length
+        })
+        .toBeGreaterThan(emailsBefore.length)
+      const emailsAfter = await getTasmaytysraporttiEmails()
+      expect(emailsAfter).toHaveLength(emailsBefore.length + 1)
     })
   })
 })

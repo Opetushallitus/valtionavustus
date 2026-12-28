@@ -7,10 +7,11 @@ import {
   getSelvitysEmailsWithValiselvitysSubject,
   getValiselvitysEmailsForAvustus,
   getValiselvitysSubmittedNotificationEmails,
+  getValiselvitysTarkastamattaEmails,
   lastOrFail,
   waitUntilMinEmails,
 } from '../../utils/emails'
-import { HAKIJA_URL } from '../../utils/constants'
+import { HAKIJA_URL, VIRKAILIJA_URL } from '../../utils/constants'
 import { HakijaSelvitysPage } from '../../pages/hakija/hakijaSelvitysPage'
 import { defaultTrustedContact } from '../../pages/hakija/hakijaAvustusHakuPage'
 import { selvitysTest } from '../../fixtures/selvitysTest'
@@ -160,6 +161,27 @@ Kun selvitys on käsitelty, ilmoitetaan siitä sähköpostitse avustuksen saajan
         )
       })
 
+      const sendTarkastamattaNotifications = () => {
+        return page.request.post(
+          `${VIRKAILIJA_URL}/api/test/send-valiselvitys-tarkastamatta-notifications`,
+          { failOnStatusCode: true }
+        )
+      }
+
+      await test.step('valmistelija gets a reminder about tarkastamaton väliselvitys', async () => {
+        await sendTarkastamattaNotifications()
+        const emails = await waitUntilMinEmails(
+          getValiselvitysTarkastamattaEmails,
+          1,
+          avustushakuID
+        )
+        expect(emails[0]['to-address']).toEqual(['santeri.horttanainen@reaktor.com'])
+        expect(emails[0].subject).toEqual('Tarkastamattomia väliselvityksiä')
+        expect(emails[0].formatted).toContain(
+          `- Väliselvityksiä 1 kpl: ${VIRKAILIJA_URL}/avustushaku/${avustushakuID}/`
+        )
+      })
+
       const valiselvitysPage = ValiselvitysPage(page)
       await valiselvitysPage.navigateToValiselvitysTab(avustushakuID, acceptedHakemus.hakemusID)
       await test.step('hakija could still edit väliselvitys', async () => {
@@ -210,6 +232,12 @@ Kun selvitys on käsitelty, ilmoitetaan siitä sähköpostitse avustuksen saajan
         await expect(arviointi.getVäliselvitysStatus(acceptedHakemus.hakemusID)).toHaveText(
           'Hyväksytty'
         )
+      })
+
+      await test.step('valmistelija gets no reminder about hyväksytty väliselvitys', async () => {
+        await sendTarkastamattaNotifications()
+        const emails = await getValiselvitysTarkastamattaEmails(avustushakuID)
+        expect(emails).toHaveLength(1)
       })
 
       await test.step(`väliselvitys can't be updated using the API`, async () => {

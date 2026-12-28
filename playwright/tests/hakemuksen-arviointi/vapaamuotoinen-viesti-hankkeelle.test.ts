@@ -4,6 +4,7 @@ import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arvio
 import { muutoshakemusTest } from '../../fixtures/muutoshakemusTest'
 import { setHakemusOrganization } from '../../utils/hakemus'
 import { prod2020Hakulomake } from '../../fixtures/hakulomakkeet'
+import { getVapaaViestiEmails, waitUntilMinEmails } from '../../utils/emails'
 
 muutoshakemusTest.use({ hakulomake: prod2020Hakulomake })
 
@@ -85,6 +86,18 @@ muutoshakemusTest(
       )
     })
 
+    await test.step('Viesti lähetetään sähköpostina vastaanottajille', async () => {
+      const emails = await waitUntilMinEmails(getVapaaViestiEmails, 1, acceptedHakemus.hakemusID)
+      expect(emails).toHaveLength(1)
+      expect(emails[0]).toMatchObject({
+        'to-address': ['hakija-1424884@oph.fi', answers.contactPersonEmail],
+        'from-address': 'no-reply@valtionavustukset.oph.fi',
+        'reply-to': virkailijaEmailAddress,
+        subject: message1.subject,
+        formatted: expect.stringContaining(message1.body),
+      })
+    })
+
     const message2 = {
       subject: 'Toinen viesti',
       body: 'Toisen viestin sisältö',
@@ -118,6 +131,17 @@ muutoshakemusTest(
       await expect(messageRow.recipients(row)).toContainText(answers.contactPersonEmail)
       await expect(messageRow.recipients(row)).toContainText(extraRecipient)
       await expect(messageRow.subject(row)).toHaveText(message2.subject)
+    })
+
+    await test.step('Toinen viesti lähetetään myös ylimääräiselle vastaanottajalle', async () => {
+      const emails = await waitUntilMinEmails(getVapaaViestiEmails, 2, acceptedHakemus.hakemusID)
+      expect(emails).toHaveLength(2)
+      const email = emails.find(({ subject }) => subject === message2.subject)
+      expect(email?.['to-address']).toEqual([
+        'hakija-1424884@oph.fi',
+        answers.contactPersonEmail,
+        extraRecipient,
+      ])
     })
   }
 )

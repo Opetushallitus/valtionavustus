@@ -295,6 +295,8 @@ test('When muutoshakemus enabled haku has been published, a hakemus has been sub
       expect(emailsBeforeWithCurrentAvustushaku).toEqual(emailsAfterWithCurrentAvustushaku)
     })
 
+    const paatosEmailsBefore = await waitUntilMinEmails(getAcceptedPäätösEmails, 1, hakemusID)
+
     await test.step('Values are not overwritten after re-sending päätös', async () => {
       await hakemustenArviointiPage.page.click('text="Arviointi"')
       await hakemustenArviointiPage.page.on('dialog', async (dialog) => {
@@ -305,6 +307,18 @@ test('When muutoshakemus enabled haku has been published, a hakemus has been sub
       await arviointiTabLocators.paatoksetResent.waitFor()
       await hakemustenArviointiPage.page.reload()
       await assertAnswerValues()
+    })
+
+    await test.step('re-sending päätös sends exactly one email to the new contact person', async () => {
+      const idsBefore = paatosEmailsBefore.map((email) => email.id)
+      const emails = await waitUntilMinEmails(
+        getAcceptedPäätösEmails,
+        idsBefore.length + 1,
+        hakemusID
+      )
+      const newEmails = emails.filter((email) => !idsBefore.includes(email.id))
+      expect(newEmails).toHaveLength(1)
+      expect(newEmails[0]['to-address']).toContain(newEmail)
     })
   })
 })

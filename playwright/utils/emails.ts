@@ -57,7 +57,32 @@ const getEmailsWithAvustushaku =
       })
       .then((data) => emailsSchema.validate(data))
 
+// For emails whose email_event has no hakemus or avustushaku id
+const getEmailsContaining = async (emailType: string, text: string): Promise<Email[]> => {
+  const emails = await getEmailsForEmailType(emailType)()
+  return emails.filter((email) => email.formatted.includes(text))
+}
+
+export const getHakemusChangeRequestRespondedEmails = (hakemusID: number) => {
+  return getEmailsContaining('hakemus-change-request-responded', `/hakemus/${hakemusID}/`)
+}
+export const getAvustushakuRefusedPresenterEmails = (hakemusID: number) => {
+  return getEmailsContaining('application-refused-presenter', `/hakemus/${hakemusID}/`)
+}
+export const getValiselvitysTarkastamattaEmails = (avustushakuID: number) => {
+  return getEmailsContaining('valiselvitys-tarkastamatta', `/avustushaku/${avustushakuID}/`)
+}
+// One email lists all haut, but its email_event has the id of only the last one
+export const getLoppuselvitysTaloustarkastamattaEmails = (avustushakuID: number) => {
+  return getEmailsContaining('loppuselvitys-taloustarkastamatta', `/avustushaku/${avustushakuID}/`)
+}
+export const getPaymentsInfoEmails = async (avustushakuName: string) => {
+  const emails = await getEmailsForEmailType('payments-info-notification')()
+  return emails.filter((email) => email.subject?.includes(`'${avustushakuName}'`))
+}
+
 // Emails sent to hakija
+export const getVapaaViestiEmails = getEmails('vapaa-viesti')
 export const getLoppuselvitysMuistutusviestiEmails = getEmails('loppuselvitys-muistutus')
 export const getLoppuselvitysTaydennyspyyntoAsiatarkastusEmails = getEmails(
   'taydennyspyynto-asiatarkastus'
@@ -138,9 +163,6 @@ export const getLahetaLoppuselvityspyynnotEmails = getEmailsWithAvustushaku(
 )
 export const getLoppuselvitysAsiatarkastamattaEmails = getEmailsWithAvustushaku(
   'loppuselvitys-asiatarkastamatta'
-)
-export const getLoppuselvitysTaloustarkastamattaEmails = getEmailsWithAvustushaku(
-  'loppuselvitys-taloustarkastamatta'
 )
 export const getValiselvitysPalauttamattaEmails = getEmails('valiselvitys-palauttamatta')
 export const getPaatoksetLahetettyEmails = getEmailsWithAvustushaku('paatokset-lahetetty')

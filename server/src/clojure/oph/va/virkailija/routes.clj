@@ -235,11 +235,11 @@
 (defn get-emails-that-succeeded-to-be-sent []
   (get-emails-by-send-success true))
 
-(defn generate-emails-that-failed-to-be-sent [count]
+(defn generate-emails [count success?]
   (let [msg {:from "f@domain" :sender "s" :to ["t@domain"] :subject "s" :email-type "paatos" :lang "l"}
         ids (map (fn [_] (common-email/store-email msg "m")) (range count))]
     (doseq [id ids]
-      (common-email/create-email-event id false msg))
+      (common-email/create-email-event id success? msg))
     ids))
 
 (defn delete-generated-emails-and-events []
@@ -268,6 +268,11 @@
     :body [body s/Any]
     :return {:ok s/Str}
     (log/info "csp report" (:source-file (:csp-report body)))
+    (ok {:ok "ok"}))
+
+  (compojure-api/POST "/send-valiselvitys-tarkastamatta-notifications" []
+    :return {:ok s/Str}
+    (virkailija-notifications/send-valiselvitys-tarkastamatta-notifications)
     (ok {:ok "ok"}))
 
   (compojure-api/POST "/send-loppuselvitys-asiatarkastamatta-notifications" []
@@ -453,10 +458,11 @@
         (internal-server-error {:message "error"}))))
 
   (compojure-api/GET "/send-excel-tasmaytysraportti" []
+    :query-params [{force :- s/Bool true}]
     :summary "Täsmäytysraportti Excel XLSX document for last months payments"
     (log/info "Test API: Send kuukausittainen tasmaytysraportti email")
     (try
-      (virkailija-notifications/send-kuukausittainen-tasmaytysraportti {:force true})
+      (virkailija-notifications/send-kuukausittainen-tasmaytysraportti {:force force})
       (ok {:ok "ok"})
       (catch Exception e
         (log/error e)
@@ -547,14 +553,14 @@
     :summary "Return emails that succeeded to be send"
     (ok (get-emails-that-succeeded-to-be-sent)))
 
-  (compojure-api/POST "/email/generate-emails-that-failed-to-be-sent" []
-    :body [body {:count s/Num}]
+  (compojure-api/POST "/email/generate-emails" []
+    :body [body {:count s/Num :success s/Bool}]
     :return [s/Num]
-    :summary "Generate emails that failed to be sent and return ids"
-    (ok (generate-emails-that-failed-to-be-sent (:count body))))
+    :summary "Generate emails that either were sent or failed to be sent and return ids"
+    (ok (generate-emails (:count body) (:success body))))
 
   (compojure-api/POST "/email/delete-generated-emails-and-events" []
-    :summary "Delete all emails and events that were generated from generate-emails-that-failed-to-be-sent"
+    :summary "Delete all emails and events that were generated from generate-emails"
     (ok (delete-generated-emails-and-events)))
 
   (compojure-api/POST "/email/retry-to-send-email" []

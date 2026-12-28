@@ -4,15 +4,46 @@ import moment from 'moment'
 import { getAvustushakuEmails, getLastAvustushakuEmail } from '../../utils/emails'
 import { VIRKAILIJA_URL } from '../../utils/constants'
 import { MuutoshakemusFixtures, muutoshakemusTest } from '../../fixtures/muutoshakemusTest'
+import { HakijaAvustusHakuPage } from '../../pages/hakija/hakijaAvustusHakuPage'
+import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
+import { randomAsiatunnus } from '../../utils/random'
 
 muutoshakemusTest.extend<Pick<MuutoshakemusFixtures, 'finalAvustushakuEndDate'>>({
   finalAvustushakuEndDate: moment().subtract(1, 'day').startOf('day'),
 })(
   'notify all valmistelijas assigned to avustushaku the day after hakuaika ended',
-  async ({ page, hakuProps, closedAvustushaku }) => {
+  async (
+    { page, hakuProps, hakulomake, answers, closedAvustushaku, finalAvustushakuEndDate },
+    testInfo
+  ) => {
+    testInfo.setTimeout(testInfo.timeout + 60_000)
+    const hakuWithOnlyDraftHakemus =
+      await test.step('Create haku with only a draft hakemus', async () => {
+        const hakujenHallintaPage = new HakujenHallintaPage(page)
+        const id = await hakujenHallintaPage.createPublishedAvustushaku(
+          {
+            ...hakuProps,
+            avustushakuName: `${hakuProps.avustushakuName} vain luonnos`,
+            registerNumber: randomAsiatunnus(),
+          },
+          hakulomake
+        )
+        const hakijaAvustusHakuPage = HakijaAvustusHakuPage(page)
+        await hakijaAvustusHakuPage.navigate(id, answers.lang)
+        await hakijaAvustusHakuPage.startApplication(id, answers.contactPersonEmail)
+        const haunTiedotPage = await hakujenHallintaPage.navigate(id)
+        await haunTiedotPage.setEndDate(finalAvustushakuEndDate.format('D.M.YYYY H.mm'))
+        return id
+      })
+
     await sendHakuaikaPaattynytNotifications(page)
     const email = await getLastAvustushakuEmail(closedAvustushaku.id, 'hakuaika-paattynyt')
     expect(email).toBeDefined()
+
+    await test.step('notification is not sent for haku without submitted hakemukset', async () => {
+      const emails = await getAvustushakuEmails(hakuWithOnlyDraftHakemus, 'hakuaika-paattynyt')
+      expect(emails).toHaveLength(0)
+    })
 
     await test.step('notification is not sent to arvioija', async () => {
       expect(email['to-address']).not.toContain('paivi.paakayttaja@example.com')

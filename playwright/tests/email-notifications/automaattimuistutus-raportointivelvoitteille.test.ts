@@ -81,7 +81,8 @@ cutoffMuistutusTest(
     expectToBeDefined(userCache)
     expectToBeDefined(closedAvustushaku)
 
-    await new HakujenHallintaPage(page).navigate(avustushakuID)
+    const hakujenHallintaPage = new HakujenHallintaPage(page)
+    const haunTiedotPage = await hakujenHallintaPage.navigate(avustushakuID)
     const haunTiedotUrl = page.url()
 
     await sendLahetaRaporttienMuistutusviestit(page)
@@ -99,6 +100,38 @@ cutoffMuistutusTest(
       expect(await getMuistutusAvustuspäätöksetEmails(avustushakuID)).toHaveLength(0)
       expect(await getMuistutusLoppuraporttiEmails(avustushakuID)).toHaveLength(0)
       expect(await getMuistutusMuuraporttiEmails(avustushakuID)).toHaveLength(0)
+    })
+    await test.step('uusi velvoite saa muistutuksen, mutta jo muistutettu ei saa toista', async () => {
+      await haunTiedotPage.setAvustushakuInDraftState()
+      await Promise.all([
+        page.waitForResponse((resp) => {
+          return (
+            resp.url().includes('/raportointivelvoite') &&
+            resp.request().method() === 'PUT' &&
+            resp.ok()
+          )
+        }),
+        hakujenHallintaPage.fillRaportointivelvoite(
+          { raportointilaji: 'Avustuspäätökset', maaraaika: deadline, ashaTunnus: 'ASHA-4' },
+          3
+        ),
+      ])
+      await hakujenHallintaPage.waitForSave()
+      await haunTiedotPage.publishAvustushaku()
+      await sendLahetaRaporttienMuistutusviestit(page)
+
+      const avustuspäätöksetEmails = await waitUntilMinEmails(
+        getMuistutusAvustuspäätöksetEmails,
+        1,
+        avustushakuID
+      )
+      const väliraporttiEmails = await getMuistutusVäliraporttiEmails(avustushakuID)
+      const loppuraporttiEmails = await getMuistutusLoppuraporttiEmails(avustushakuID)
+      const muuraporttiEmails = await getMuistutusMuuraporttiEmails(avustushakuID)
+      expect(avustuspäätöksetEmails).toHaveLength(1)
+      expect(väliraporttiEmails).toHaveLength(1)
+      expect(loppuraporttiEmails).toHaveLength(0)
+      expect(muuraporttiEmails).toHaveLength(0)
     })
   }
 )

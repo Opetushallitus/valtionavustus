@@ -2,7 +2,7 @@ import { APIRequestContext, expect } from '@playwright/test'
 
 import { muutoshakemusTest as test } from '../../fixtures/muutoshakemusTest'
 import { KoodienhallintaPage } from '../../pages/virkailija/koodienHallintaPage'
-import { getHakemusTokenAndRegisterNumber } from '../../utils/emails'
+import { Email, getHakemusTokenAndRegisterNumber, getPaymentsInfoEmails } from '../../utils/emails'
 import { VIRKAILIJA_URL } from '../../utils/constants'
 import { MaksatuksetPage } from '../../pages/virkailija/hakujen-hallinta/maksatuksetPage'
 import {
@@ -117,9 +117,30 @@ multipleInstallmentTest(
       await maksatuksetPage.fillMaksueranTiedotAndSendMaksatukset()
     })
 
+    const presenter = 'essi.esittelija@example.com'
+    const acceptor = 'hygge.hyvaksyja@example.com'
+
+    await test.step('esittelijä ja hyväksyjä saavat sähköpostin jokaisesta maksuerästä', async () => {
+      let emails: Email[] = []
+      await expect
+        .poll(async () => {
+          emails = await getPaymentsInfoEmails(avustushakuName)
+          return emails.length
+        })
+        .toEqual(3)
+
+      for (const email of emails) {
+        expect(email['to-address']).toEqual([presenter, acceptor])
+        expect(email.subject).toEqual(
+          `Automaattinen viesti - Valtionavustuserän '${avustushakuName}' maksatus suoritettu`
+        )
+        expect(email.formatted).toContain('Avustuksen saajia: 1')
+      }
+      const sums = emails.map((email) => email.formatted.match(/Euromäärä yhteensä: (\d+) €/)?.[1])
+      expect(sums.sort()).toEqual(['10000', '30000', '59999'])
+    })
+
     await test.step('tarkista maksuerien tiedot', async () => {
-      const presenter = 'essi.esittelija@example.com'
-      const acceptor = 'hygge.hyvaksyja@example.com'
       const today = (): string => {
         return moment().format('D.M.YYYY')
       }

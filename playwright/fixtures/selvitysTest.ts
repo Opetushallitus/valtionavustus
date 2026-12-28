@@ -35,7 +35,7 @@ interface SelvitysFixtures {
   }
 }
 
-function waitForPendingChangesSaved(page: Page) {
+export function waitForPendingChangesSaved(page: Page) {
   return page.waitForFunction(
     () => document.getElementById('pending-changes')?.textContent === 'false'
   )
