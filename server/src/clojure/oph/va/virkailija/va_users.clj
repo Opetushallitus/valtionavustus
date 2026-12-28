@@ -83,15 +83,15 @@
 (defn stop-background-job-update-va-users-cache []
   (job-supervisor/stop-background-job :update-va-users-cache))
 
-(defn get-va-user-by-username [username]
-  (when-let [privileges (kayttooikeus/get-va-person-privileges username)]
+(defn get-va-user [criteria]
+  (when-let [privileges (kayttooikeus/get-va-person-privileges criteria)]
     (let [person-oid (:person-oid privileges)]
       (when-let [[source person-info] (or (when-let [found (virkailija-db/get-va-user-cache-by-person-oid person-oid)]
                                             ["cache" found])
                                           (when-let [found (oppijanumerorekisteri/get-person person-oid)]
                                             ["service" found]))]
-        (log/debugf "get-va-user-by-username, found user \"%s\" (%s) from %s" username person-oid source)
-        (merge person-info privileges {:username username})))))
+        (log/debugf "get-va-user, found user %s from %s" person-oid source)
+        (merge person-info privileges)))))
 
 (defn search-input->terms [search-input]
   (-> search-input

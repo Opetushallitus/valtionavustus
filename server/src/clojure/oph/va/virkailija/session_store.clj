@@ -1,5 +1,6 @@
 (ns oph.va.virkailija.session-store
   (:require [buddy.core.hash :as hash]
+            [clojure.string :as string]
             [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :as db]
             [oph.va.virkailija.va-users :as va-users]))
@@ -20,32 +21,34 @@
 
 (def ^:private identity-cache (atom {}))
 
-(defn- load-identity [cas-ticket username]
+(defn- load-identity [cas-ticket person-oid]
   (try
-    (or (va-users/get-va-user-by-username username)
+    (or (va-users/get-va-user {:person-oid person-oid})
         (do (swap! identity-cache dissoc cas-ticket) nil))
     (catch Exception e
       (swap! identity-cache dissoc cas-ticket)
       (throw e))))
 
-(defn- pending-entry [cas-ticket username timeout-at]
+(defn- pending-entry [cas-ticket person-oid timeout-at]
   ;; Concurrent requests on a cold JVM share one lookup outside the atom update.
-  (let [pending {:identity (delay (load-identity cas-ticket username)) :timeout-at timeout-at}]
+  (let [pending {:identity (delay (load-identity cas-ticket person-oid)) :timeout-at timeout-at}]
     (get (swap! identity-cache update cas-ticket #(or % pending)) cas-ticket)))
 
-(defn- cached-identity [cas-ticket username timeout-at]
+(defn- cached-identity [cas-ticket person-oid timeout-at]
   (let [entry (or (get @identity-cache cas-ticket)
-                  (pending-entry cas-ticket username timeout-at))]
-    (force (:identity entry))))
+                  (pending-entry cas-ticket person-oid timeout-at))
+        identity (force (:identity entry))]
+    (when (= person-oid (:person-oid identity))
+      identity)))
 
 (defn create-session! [cas-ticket identity]
   (let [timeout-at (insert-session! cas-ticket)]
     (swap! identity-cache assoc cas-ticket {:identity identity :timeout-at timeout-at})))
 
-(defn get-identity [{:keys [cas-ticket username]}]
-  (when (and cas-ticket username)
+(defn get-identity [{:keys [cas-ticket person-oid]}]
+  (when (and cas-ticket (not (string/blank? person-oid)))
     (if-let [timeout-at (active-session-timeout cas-ticket)]
-      (cached-identity cas-ticket username timeout-at)
+      (cached-identity cas-ticket person-oid timeout-at)
       (do
         (swap! identity-cache dissoc cas-ticket)
         nil))))

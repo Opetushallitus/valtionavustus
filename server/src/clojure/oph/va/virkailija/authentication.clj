@@ -31,13 +31,13 @@
 
 (defn- authenticate-and-authorize-va-user [cas-ticket virkailija-login-url]
   (when-let [username (cas/validate-service-ticket virkailija-login-url cas-ticket)]
-    (va-users/get-va-user-by-username username)))
+    (va-users/get-va-user {:username username})))
 
 (defn authenticate [cas-ticket virkailija-login-url]
   (when-let [identity (authenticate-and-authorize-va-user cas-ticket virkailija-login-url)]
     (session-store/create-session! cas-ticket identity)
     (log/info "Virkailija login successful")
-    {:cas-ticket cas-ticket :username (:username identity)}))
+    {:cas-ticket cas-ticket :person-oid (:person-oid identity)}))
 
 (defn- get-identity [session]
   (if (without-authentication?)

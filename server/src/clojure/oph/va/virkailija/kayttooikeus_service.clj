@@ -22,16 +22,15 @@
   (when-not *compile-files*
     (str (get-in config [:opintopolku :url]) "/kayttooikeus-service")))
 
-(defn- get-person-details [username]
+(defn- get-person-details [criteria]
   (let [tgt (get-tgt)
         st (get-st tgt service-base-url)
-        res @(hk-client/get (str service-base-url
-                                 "/kayttooikeus/kayttaja") {:query-params {:username username
-                                                                           :ticket st}
-                                                            :headers {"caller-id" caller-id/caller-id}})]
+        res @(hk-client/get (str service-base-url "/kayttooikeus/kayttaja")
+                            {:query-params (assoc criteria :ticket st)
+                             :headers {"caller-id" caller-id/caller-id}})]
     (cheshire/parse-string (:body res) true)))
 
-(defn- validate-response-body-count [matches username]
+(defn- single-person [matches]
   (let [num-matches (count matches)]
     (cond
       (= num-matches 1)
@@ -39,12 +38,12 @@
 
       (= num-matches 0)
       (do
-        (log/warnf "No person with username \"%s\" found from kayttooikeus-service" username)
+        (log/warn "No matching person in kayttooikeus-service")
         nil)
 
       (> num-matches 1)
       (do
-        (log/errorf "%d people match username \"%s\" in kayttooikeus-service, unable to decide matching user" num-matches username)
+        (log/errorf "Expected one person from kayttooikeus-service, got %d" num-matches)
         nil))))
 
 (defn- parse-person-oid [person]
@@ -61,22 +60,29 @@
        (keep parse-va-privilege)
        seq))
 
-(defn parse-person-privileges [person-response-body username]
-  (let [match (validate-response-body-count  person-response-body username)]
-    (if-let [oid (parse-person-oid match)]
+(defn- parse-person-privileges [person {:keys [username person-oid]}]
+  (let [oid (parse-person-oid person)
+        login (or username (common-string/trimmed-or-nil (:username person)))
+        privileges (parse-va-privileges person)]
+    (cond
+      (or (nil? oid) (and person-oid (not= person-oid oid)))
+      (do (log/error "Missing or unexpected person OID from kayttooikeus-service") nil)
 
-      (if-let [privileges (parse-va-privileges match)]
-        {:person-oid oid :privileges privileges}
-        (do
-          (log/warnf "Person with username \"%s\" (%s) in kayttooikeus-service is not VA admin or user" username oid)
-          nil))
-      (do
-        (log/warnf "Person with username \"%s\" in kayttooikeus-service has empty person-oid" username)
-        nil))))
+      (nil? login)
+      (do (log/warn "Missing username from kayttooikeus-service") nil)
 
-(defn get-va-person-privileges [username]
-  (when-let [response-body (get-person-details username)]
-    (parse-person-privileges response-body username)))
+      (nil? privileges)
+      (do (log/warn "Person in kayttooikeus-service is not VA admin or user") nil)
+
+      :else
+      {:person-oid oid :username login :privileges privileges})))
+
+(defn get-va-person-privileges [{:keys [username person-oid] :as criteria}]
+  (when-let [params (cond
+                      (common-string/trimmed-or-nil person-oid) {:oidHenkilo person-oid}
+                      (common-string/trimmed-or-nil username) {:username username})]
+    (when-let [person (single-person (get-person-details params))]
+      (parse-person-privileges person criteria))))
 
 (defn parse-va-people-privileges-from-response [found]
   (reduce (fn [acc person]
