@@ -4,6 +4,7 @@ import * as cdk from 'aws-cdk-lib'
 import { Match, Template } from 'aws-cdk-lib/assertions'
 import { Cluster, FargateService } from 'aws-cdk-lib/aws-ecs'
 import { Vpc } from 'aws-cdk-lib/aws-ec2'
+import { LogGroup } from 'aws-cdk-lib/aws-logs'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
 import { MonitoringStack, canaryStepName } from '../lib/monitoring-stack'
 import { Environment } from '../lib/va-env-stage'
@@ -35,6 +36,7 @@ function createTemplate(): Template {
         virkailijaDomain: 'virkailija.valtionavustukset.oph.fi',
       },
       service,
+      applicationLogGroup: new LogGroup(dependencies, 'log-group'),
       pagerdutySecret: new Secret(dependencies, 'pagerduty', {
         secretName: '/pagerduty/cloudwatch',
       }),
@@ -181,6 +183,26 @@ describe('saturation alarms', () => {
       Threshold: 85,
       EvaluationPeriods: 2,
       TreatMissingData: 'notBreaching',
+      AlarmActions: Match.anyValue(),
+      OKActions: Match.anyValue(),
+    })
+  })
+})
+
+describe('db pool alarm', () => {
+  const template = createTemplate()
+
+  test('pages when threads keep waiting for a connection', () => {
+    template.hasResourceProperties('AWS::Logs::MetricFilter', {
+      FilterPattern: '{ ($.message = "*Before cleanup stats*") && ($.message != "*waiting=0*") }',
+      MetricTransformations: [
+        Match.objectLike({ MetricNamespace: 'Valtionavustukset', MetricName: 'DbPoolWaiting' }),
+      ],
+    })
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'valtionavustukset-db-pool-exhausted',
+      Namespace: 'Valtionavustukset',
+      MetricName: 'DbPoolWaiting',
       AlarmActions: Match.anyValue(),
       OKActions: Match.anyValue(),
     })

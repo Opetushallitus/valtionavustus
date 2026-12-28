@@ -17,6 +17,7 @@ import { IBaseService } from 'aws-cdk-lib/aws-ecs'
 import { Rule } from 'aws-cdk-lib/aws-events'
 import { SnsTopic } from 'aws-cdk-lib/aws-events-targets'
 import { ServicePrincipal } from 'aws-cdk-lib/aws-iam'
+import { FilterPattern, ILogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
 import { Subscription, SubscriptionProtocol, Topic } from 'aws-cdk-lib/aws-sns'
 import type { CfnCanary } from 'aws-cdk-lib/aws-synthetics'
@@ -27,6 +28,7 @@ import { Domains } from './cdn-stack'
 interface MonitoringStackProps extends cdk.StackProps {
   domains: Domains
   service: IBaseService
+  applicationLogGroup: ILogGroup
   pagerdutySecret: Secret
 }
 
@@ -49,6 +51,7 @@ const PUBLISHING_ALARM_NAMES = {
   certificateExpiring: 'valtionavustukset-certificate-expiring',
   cpuHigh: 'valtionavustukset-cpu-high',
   memoryHigh: 'valtionavustukset-memory-high',
+  dbPoolExhausted: 'valtionavustukset-db-pool-exhausted',
 }
 
 // The blueprint schema requires stepName to match ^[a-zA-Z][a-zA-Z0-9_-]*$, so dots are out.
@@ -58,7 +61,7 @@ export class MonitoringStack extends cdk.Stack {
   constructor(scope: Environment, id: string, props: MonitoringStackProps) {
     super(scope, id, props)
 
-    const { domains, service, pagerdutySecret } = props
+    const { domains, service, applicationLogGroup, pagerdutySecret } = props
 
     const alarmTopic = new Topic(this, 'alarm-topic', {
       topicName: 'valtionavustukset-alarms',
@@ -258,6 +261,30 @@ export class MonitoringStack extends cdk.Stack {
       'MemoryUtilization',
       2
     )
+
+    // Hikari logs this every 30 s: "db-pool - Before cleanup stats (total=20/20, idle=0/10, active=20, waiting=3)".
+    // Its other stats lines also show waiting threads while the pool is only growing.
+    const dbPoolWaiting = new MetricFilter(this, 'db-pool-waiting', {
+      logGroup: applicationLogGroup,
+      filterPattern: FilterPattern.literal(
+        '{ ($.message = "*Before cleanup stats*") && ($.message != "*waiting=0*") }'
+      ),
+      metricNamespace: 'Valtionavustukset',
+      metricName: 'DbPoolWaiting',
+    })
+    const dbPoolAlarm = new Alarm(this, 'db-pool-exhausted-alarm', {
+      alarmName: PUBLISHING_ALARM_NAMES.dbPoolExhausted,
+      alarmDescription:
+        'All database connections in a task\'s pool are in use and threads are waiting for one. A request fails if it waits over 30 seconds. Search the application log for "waiting=" to see the pool stats.',
+      metric: dbPoolWaiting.metric({ statistic: 'Sum', period: Duration.minutes(1) }),
+      comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      threshold: 1,
+      evaluationPeriods: 5,
+      datapointsToAlarm: 2,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    })
+    dbPoolAlarm.addAlarmAction(new SnsAction(alarmTopic))
+    dbPoolAlarm.addOkAction(new SnsAction(alarmTopic))
 
     new Rule(this, 'deployment-failed-rule', {
       ruleName: 'valtionavustukset-deployment-failed',

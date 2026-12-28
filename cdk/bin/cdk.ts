@@ -102,6 +102,7 @@ const app = new cdk.App()
   new MonitoringStack(dev, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })
 
@@ -198,6 +199,7 @@ const app = new cdk.App()
   new MonitoringStack(qa, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })
 
@@ -292,6 +294,7 @@ const app = new cdk.App()
   new MonitoringStack(prod, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })
 

@@ -26,6 +26,12 @@
     <Logger name="ring" level="trace" additivity="false">
       <AppenderRef ref="AccessLog"/>
     </Logger>
+    <!-- Hikari logs pool stats every 30 s at debug level. The db-pool-exhausted alarm reads them,
+         and the ApplicationLog appender would drop them. -->
+    <Logger name="com.zaxxer.hikari.pool.HikariPool" level="debug" additivity="false">
+      <AppenderRef ref="AccessLog"/>
+      <AppenderRef ref="PagerdutyEventsApi"/>
+    </Logger>
     <Root>
       <AppenderRef ref="ApplicationLog"/>
       <AppenderRef ref="PagerdutyEventsApi"/>
