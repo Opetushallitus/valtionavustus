@@ -10,6 +10,7 @@
             [oph.common.datetime :as datetime]
             [oph.common.email :as email]
             [oph.common.email-utils :as email-utils]
+            [oph.common.job-lock :refer [with-job-lock]]
             [oph.soresu.common.config :refer [config]]
             [oph.va.hakija.db :as hakija-db]
             [oph.va.hakija.jotpa :refer [is-jotpa-avustushaku]]
@@ -728,8 +729,7 @@
     (email/enqueue-message-to-be-send msg (render-body msg))))
 
 (defjob EmailRetryJob [ctx]
-  (log/info "Running email retry")
-  (email/retry-sending-failed-emails))
+  (with-job-lock "EmailRetry" email/retry-sending-failed-emails))
 
 (defn start-persistent-retry-job []
   (qs/schedule

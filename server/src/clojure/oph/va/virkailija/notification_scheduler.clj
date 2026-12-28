@@ -4,52 +4,42 @@
             [clojurewerkz.quartzite.jobs :refer [defjob] :as j]
             [clojurewerkz.quartzite.schedule.cron :refer [schedule cron-schedule]]
             [clojure.tools.logging :as log]
+            [oph.common.job-lock :refer [with-job-lock]]
             [oph.soresu.common.config :refer [config]]
             [oph.va.virkailija.virkailija-notifications :as notifications]))
 
 (defjob LoppuselvitysAsiatarkastamattaNotification [_ctx]
-  (log/info "Running Loppuselvitys asiatarkastamatta")
-  (notifications/send-loppuselvitys-asiatarkastamatta-notifications))
+  (with-job-lock "LoppuselvitysAsiatarkastamatta" notifications/send-loppuselvitys-asiatarkastamatta-notifications))
 
 (defjob LoppuselvitysTaloustarkastamattaNotification [_ctx]
-  (log/info "Running Loppuselvitys taloustarkastamatta")
-  (notifications/send-loppuselvitys-taloustarkastamatta-notifications))
+  (with-job-lock "LoppuselvitysTaloustarkastamatta" notifications/send-loppuselvitys-taloustarkastamatta-notifications))
 
 (defjob ValiselvitysTarkastamattaNotification [_ctx]
-  (log/info "Running Valiselvitys tarkastamatta")
-  (notifications/send-valiselvitys-tarkastamatta-notifications))
+  (with-job-lock "ValiselvitysTarkastamatta" notifications/send-valiselvitys-tarkastamatta-notifications))
 
 (defjob LahetaValiselvityspyynnotNotification [_ctx]
-  (log/info "Running Laheta valiselvityspyynnot")
-  (notifications/send-laheta-valiselvityspyynnot-notifications))
+  (with-job-lock "LahetaValiselvityspyynnot" notifications/send-laheta-valiselvityspyynnot-notifications))
 
 (defjob LahetaLoppuselvityspyynnotNotification [_ctx]
-  (log/info "Running Laheta loppuselvityspyynnot")
-  (notifications/send-laheta-loppuselvityspyynnot-notifications))
+  (with-job-lock "LahetaLoppuselvityspyynnot" notifications/send-laheta-loppuselvityspyynnot-notifications))
 
 (defjob HakuaikaPaattymassaNotification [_ctx]
-  (log/info "Running Hakuaika päättymässä")
-  (notifications/send-hakuaika-paattymassa-notifications))
+  (with-job-lock "HakuaikaPaattymassa" notifications/send-hakuaika-paattymassa-notifications))
 
 (defjob HakuaikaPaattynytNotification [_ctx]
-  (log/info "Running Hakuaika päättynyt")
-  (notifications/send-hakuaika-paattynyt-notifications))
+  (with-job-lock "HakuaikaPaattynyt" notifications/send-hakuaika-paattynyt-notifications))
 
 (defjob LoppuselvitysPalauttamattaNotification [_ctx]
-  (log/info "Running loppuselvitys palauttamatta")
-  (notifications/send-loppuselvitys-palauttamatta-notifications))
+  (with-job-lock "LoppuselvitysPalauttamatta" notifications/send-loppuselvitys-palauttamatta-notifications))
 
 (defjob ValiselvitysPalauttamattaNotification [_ctx]
-  (log/info "Running loppuselvitys palauttamatta")
-  (notifications/send-valiselvitys-palauttamatta-notifications))
+  (with-job-lock "ValiselvitysPalauttamatta" notifications/send-valiselvitys-palauttamatta-notifications))
 
 (defjob MuutoshakemuksiaKasittelemattaNotification [_ctx]
-  (log/info "Running muutoshakemuksia kasittelematta")
-  (notifications/send-muutoshakemuksia-kasittelematta-notifications))
+  (with-job-lock "MuutoshakemuksiaKasittelematta" notifications/send-muutoshakemuksia-kasittelematta-notifications))
 
 (defjob KuukausittainenTasmaytysraportti [_ctx]
-  (log/info "Running kuukausittainen tasmaytysraportti")
-  (notifications/send-kuukausittainen-tasmaytysraportti {}))
+  (with-job-lock "KuukausittainenTasmaytysraportti" #(notifications/send-kuukausittainen-tasmaytysraportti {})))
 
 (defn- get-notification-jobs []
   (filter :enabled?

@@ -23,11 +23,13 @@
 (defn create-session
   [config]
   (let [agent (ssh/ssh-agent {:use-system-ssh-agent false})]
-    (ssh/session agent (:host-ip config)
-                 {:username (:username config)
-                  :password (:password config)
-                  :port (:port config)
-                  :strict-host-key-checking (:strict-host-key-checking config)})))
+    (doto (ssh/session agent (:host-ip config)
+                       {:username (:username config)
+                        :password (:password config)
+                        :port (:port config)
+                        :strict-host-key-checking (:strict-host-key-checking config)})
+      ;; The connect timeout does not cover reads after connecting.
+      (.setTimeout (:timeout config)))))
 
 (defn put-maksupalaute-to-maksatuspalvelu [file config]
   (let [session (create-session config)

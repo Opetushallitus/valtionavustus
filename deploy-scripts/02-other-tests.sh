@@ -27,7 +27,9 @@ function main {
     end_gh_actions_group
 
     start_gh_actions_group "Run Clojure unit tests"
-    "$repo/lein" with-profile +server-test test
+    trap cleanup EXIT
+    $compose up --wait db
+    DB_HOSTNAME=localhost "$repo/lein" with-profile +server-test test
     end_gh_actions_group
 }
 

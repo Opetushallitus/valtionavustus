@@ -1,5 +1,6 @@
 (ns oph.va.virkailija.muistutus-scheduling
   (:require [clojure.tools.logging :as log]
+            [oph.common.job-lock :refer [with-job-lock]]
             [oph.soresu.common.db :refer [with-tx query]]
             [clojurewerkz.quartzite.scheduler :as qs]
             [clojurewerkz.quartzite.jobs :as j]
@@ -55,7 +56,7 @@
 
 (j/defjob MuistutusJob
   [ctx]
-  (send-muistutusviestit))
+  (with-job-lock "RaportointivelvoiteMuistutus" send-muistutusviestit))
 
 (def muistutus-scheduler (delay (qs/initialize)))
 

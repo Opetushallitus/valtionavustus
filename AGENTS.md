@@ -23,13 +23,13 @@ Run `task` to see all commands in workflow order, including `task setup:*`, whic
 
 ```bash
 task start                       # full local env in tmux (db, webpack watch, backend, mocks)
-task test                        # CDK tests + Playwright E2E (needs `task start` running)
+task test                        # CDK + Clojure unit tests + Playwright E2E (needs `task start` running)
 npm run playwright:test          # Playwright only
 task lint:fix                    # TS/JS formatting (prettier)
 task lint:fix-clojure            # Clojure formatting (cljfmt)
 ```
 
-Always use `./lein` (pinned version), not a global `lein`. Most tests are Playwright E2E and CDK; a few `clojure.test` unit tests live in `test/`. Run them with `./lein with-profile +server-test test` (the profile supplies the config the namespaces read on load). CI runs them; `task test` does not.
+Always use `./lein` (pinned version), not a global `lein`. Most tests are Playwright E2E and CDK; a few `clojure.test` unit tests live in `test/`. Run them with `DB_HOSTNAME=localhost ./lein with-profile +server-test test` (the profile supplies the config the namespaces read on load; some tests need the local database running). Both CI and `task test` run them.
 
 ## Code style
 

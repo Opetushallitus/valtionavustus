@@ -45,9 +45,9 @@ tasks:
     cmd: ./scripts/fix_clojure_formatting.sh
 
   test:
-    desc: Run CDK tests and Playwright E2E tests, needs `task start` running (wraps run-tests.sh)
+    desc: Run CDK, Clojure unit and Playwright E2E tests, needs `task start` running (wraps run-tests.sh)
     summary: |
-      Run the CDK tests, then the Playwright E2E tests against the running
+      Run the CDK and Clojure unit tests, then the Playwright E2E tests against the running
       dev environment (start it first with `task start`).
 
       Arguments after -- go through `npm run playwright:test`:
