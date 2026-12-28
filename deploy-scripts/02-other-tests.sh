@@ -26,10 +26,25 @@ function main {
     "$repo/cdk/run-tests.sh"
     end_gh_actions_group
 
+    start_gh_actions_group "Build Clojure test image"
+    docker build \
+        --build-arg "REVISION=${revision}" \
+        --build-arg "NODE_VERSION=${NODE_VERSION}" \
+        --target va-base \
+        --tag va-base \
+        --file Dockerfile.va-app \
+        "$repo"
+    end_gh_actions_group
+
     start_gh_actions_group "Run Clojure unit tests"
     trap cleanup EXIT
     $compose up --wait db
-    DB_HOSTNAME=localhost "$repo/lein" with-profile +server-test test
+    docker run --rm \
+        --network valtionavustus_local-dev \
+        --env DB_HOSTNAME=db \
+        --volume "$repo/test:/app/test" \
+        va-base \
+        ./lein with-profile +server-test test
     end_gh_actions_group
 }
 
