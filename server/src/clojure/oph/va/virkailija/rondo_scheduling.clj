@@ -42,7 +42,7 @@
                            (log/info (format "Payment of response %s already paid. Ignoring and deleting remote file." filename))
                            (delete-remote-file! remote-service filename))
           "no-payment" (log/info (format "No corresponding payment found for response %s. Ignoring." filename))
-          :else (report-exception remote-service (format "Error while processing file %s" filename) e)))
+          (report-exception remote-service (format "Error while processing file %s" filename) e)))
       (catch javax.xml.stream.XMLStreamException e
         (report-exception remote-service (format "Error while processing file %s" filename) e)))))
 
