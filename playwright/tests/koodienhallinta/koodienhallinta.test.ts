@@ -141,16 +141,16 @@ test.describe('Koodienhallinta', () => {
         const hakujenHallintaPage = await koodienhallintaPage.navigateToHakujenHallintaPage()
 
         await test.step('in haku editor dropdown placeholder', async () => {
-          const styles = await hakujenHallintaPage.getInputPlaceholderCodeStyles('operational-unit')
-          expect(styles.color).toEqual(colorDarkGray)
+          const code = hakujenHallintaPage.locators.selectedCode('operational-unit')
+          await expect(code).toBeVisible()
+          await expect(code).toHaveCSS('color', colorDarkGray)
         })
 
         await test.step('in haku editor dropdown options', async () => {
           await hakujenHallintaPage.fillCode('operational-unit', codeValues.operationalUnit)
-          const styles = await hakujenHallintaPage.getInputOptionCodeStyles(
-            codeValues.operationalUnit
-          )
-          expect(styles.color).toEqual(colorDarkGray)
+          const code = hakujenHallintaPage.locators.codeOption(codeValues.operationalUnit)
+          await expect(code).toBeVisible()
+          await expect(code).toHaveCSS('color', colorDarkGray)
         })
       })
 
@@ -175,14 +175,16 @@ test.describe('Koodienhallinta', () => {
           const haunTiedotPage = await koodienhallintaPage.navigateToHakujenHallintaPage()
 
           await test.step('in haku editor dropdown placeholder', async () => {
-            const styles = await haunTiedotPage.getInputPlaceholderCodeStyles('operational-unit')
-            expect(styles.color).not.toEqual(colorDarkGray)
+            const code = haunTiedotPage.locators.selectedCode('operational-unit')
+            await expect(code).toBeVisible()
+            await expect(code).not.toHaveCSS('color', colorDarkGray)
           })
 
           await test.step('in haku editor dropdown options', async () => {
             await haunTiedotPage.fillCode('operational-unit', codeValues.operationalUnit)
-            const styles = await haunTiedotPage.getInputOptionCodeStyles(codeValues.operationalUnit)
-            expect(styles.color).not.toEqual(colorDarkGray)
+            const code = haunTiedotPage.locators.codeOption(codeValues.operationalUnit)
+            await expect(code).toBeVisible()
+            await expect(code).not.toHaveCSS('color', colorDarkGray)
           })
         })
       })
