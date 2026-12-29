@@ -6,6 +6,8 @@ services:
     depends_on:
       va-1:
         condition: service_healthy
+      va-2:
+        condition: service_healthy
     volumes:
       - ./deploy-scripts/playwright-alb.yml:/playwright-alb.yml:ro
     configs:
@@ -27,11 +29,17 @@ services:
     hostname: va-1
     environment:
       config: '/app/server/config/docker-compose-test.edn'
+      SERVER_COOKIE_KEY: 'VA-CI-COOKIE-KEY'
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/api/healthcheck"]
       interval: 3s
       timeout: 5s
       retries: 40
+
+  va-2:
+    extends:
+      service: va-1
+    hostname: va-2
 
 configs:
   create-alb:
