@@ -127,18 +127,12 @@ Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
 `va`-palvelimelle. Tämä koskee myös komentoa `task start -- --uberjar`.
 Kehitystilassa nREPL-yhteys porttiin 7999 menee suoraan palvelimelle.
 
-### Suositeltu hakemistojärjestely
+### Paikalliset asetukset
 
-``` bash
-ls -lA oph
-```
-
-```
-drwxr-xr-x  26 username  staff    884 Feb 17 09:46 valtionavustus/
-drwxr-xr-x  25 username  staff    850 Feb 17 10:54 valtionavustus-secret/
-```
-
-Missä `valtionavustus` ja `valtionavustus-secret` ovat projektin git-repositoryt.
+Kehitysympäristö ja testit toimivat ilman `valtionavustus-secret`-repositorion
+paikallista kopiota. Jos käytät tietokantatunneleita tai ajat paikallisesti
+CDK-komentoja, jotka lukevat `cdk_context.sh`-tiedoston, kloonaa
+`valtionavustus-secret` samaan hakemistoon kuin `valtionavustus`.
 
 ### Tietokanta
 
