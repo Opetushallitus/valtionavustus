@@ -1,6 +1,10 @@
 {
   "event_action": "trigger",
   "routing_key": "${env:PAGERDUTY_ROUTING_KEY}",
+  "dedup_key": {
+    "$resolver": "pattern",
+    "pattern": "%maxLen{%m}{250}"
+  },
   "payload": {
     "summary": {
       "$resolver": "pattern",

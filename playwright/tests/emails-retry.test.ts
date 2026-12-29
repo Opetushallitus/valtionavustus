@@ -45,6 +45,24 @@ test.describe('Email sending retry mechanism', () => {
       minutesOld: 60,
       attemptMinutesOld: 25,
     })
+    const waitedAnHourOnFirstDayIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 10 * 60,
+      attemptMinutesOld: 65,
+    })
+    const waitedUnderAnHourOnFirstDayIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 10 * 60,
+      attemptMinutesOld: 55,
+    })
+    const waitedAnHourAfterFirstDayIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 2 * DAY_IN_MINUTES,
+      attemptMinutesOld: 65,
+    })
     const almostTwoWeeksOldIds = await generateEmails(request, {
       count: 1,
       attempt: 'failed',
@@ -87,27 +105,33 @@ test.describe('Email sending retry mechanism', () => {
       )
     })
 
-    await test.step('retry waits longer after each failed attempt and gives up after two weeks', async () => {
+    await test.step('retry waits longer after each failed attempt, at most an hour on the first day, and gives up after two weeks', async () => {
       const backoffIds = [
         ...waitedLongEnoughIds,
         ...stillWaitingIds,
+        ...waitedAnHourOnFirstDayIds,
+        ...waitedUnderAnHourOnFirstDayIds,
+        ...waitedAnHourAfterFirstDayIds,
         ...almostTwoWeeksOldIds,
         ...overTwoWeeksOldIds,
       ]
       const attempts = await getSendAttempts(request, backoffIds)
-      expect(attempts).toEqual([2, 1, 2, 1])
+      expect(attempts).toEqual([2, 1, 2, 1, 1, 2, 1])
     })
 
     const arrivedOnceIds = [
       ...failedIds,
       ...neverAttemptedIds,
       ...waitedLongEnoughIds,
+      ...waitedAnHourOnFirstDayIds,
       ...almostTwoWeeksOldIds,
     ]
     const notArrivedIds = [
       ...justSavedIds,
       ...alreadySentIds,
       ...stillWaitingIds,
+      ...waitedUnderAnHourOnFirstDayIds,
+      ...waitedAnHourAfterFirstDayIds,
       ...overTwoWeeksOldIds,
     ]
     const expectedArrivals = {

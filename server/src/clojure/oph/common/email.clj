@@ -196,6 +196,7 @@
 
 ;; The two minutes leave time for the normal send, so that the same email isn't sent twice.
 ;; After a failed attempt, the email must wait until it is twice as old as it was at the attempt.
+;; During the first day it waits at most an hour, so that it goes out soon after an outage ends.
 (defn- get-unsent-messages []
   (map with-attachment
        (query "SELECT
@@ -225,7 +226,11 @@
                  AND NOT EXISTS (
                    SELECT 1 FROM virkailija.email_event ee
                    WHERE ee.email_id = e.id
-                     AND (ee.success OR now() - ee.created_at < ee.created_at - e.created_at)
+                     AND (ee.success OR now() - ee.created_at <
+                       CASE WHEN e.created_at > now() - interval '1 day'
+                            THEN LEAST(ee.created_at - e.created_at, interval '1 hour')
+                            ELSE ee.created_at - e.created_at
+                       END)
                  )
                ORDER BY e.id" [])))
 

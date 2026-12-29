@@ -22,6 +22,7 @@ test('a backend error creates a PagerDuty alert', async ({ request }) => {
     .toEqual([
       expect.objectContaining({
         event_action: 'trigger',
+        dedup_key: expect.stringContaining(`500 Internal Server Error GET ${path}`),
         payload: expect.objectContaining({
           severity: 'error',
           summary: expect.stringContaining(`500 Internal Server Error GET ${path}`),
