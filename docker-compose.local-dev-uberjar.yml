@@ -8,7 +8,6 @@ services:
         - NODE_VERSION
     environment:
       - PAYMENT_SERVICE_HOST=maksatuspalvelu
-      - PAYMENT_SERVICE_HOST_KEY=ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDummyKeyForLocalDev
       - config=/app/server/config/local.edn
       - configdefaults=/app/server/config/defaults.edn
     ports:
@@ -23,6 +22,7 @@ services:
   fakesmtp:
     ports:
       - '127.0.0.1:42069:25'
+      - '127.0.0.1:8025:8025'
 
   api-mock:
     ports:

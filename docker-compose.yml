@@ -9,9 +9,9 @@ services:
       db:
         condition: service_healthy
       fakesmtp:
-        condition: service_started
+        condition: service_healthy
       maksatuspalvelu:
-        condition: service_started
+        condition: service_healthy
       api-mock:
         condition: service_healthy
     environment:
@@ -64,12 +64,10 @@ services:
 
 
   fakesmtp:
-    build:
-      context: .
-      dockerfile: ./Dockerfile.rcs-fakesmtp
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     hostname: fakesmtp
-    volumes:
-      - ./fakesmtp/mail:/var/mail
+    environment:
+      MP_SMTP_BIND_ADDR: '0.0.0.0:25'
     logging:
       options:
         mode: 'non-blocking'
@@ -100,6 +98,10 @@ services:
       - ./maksatuspalvelu/identity/ssh_host_ed25519_key:/etc/ssh/ssh_host_ed25519_key
       - ./maksatuspalvelu/identity/ssh_host_rsa_key:/etc/ssh/ssh_host_rsa_key
     command: demo:pass:1001:100
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/22"]
+      start_period: 10s
+      start_interval: 1s
     logging:
       options:
         mode: 'non-blocking'

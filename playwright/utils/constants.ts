@@ -8,6 +8,7 @@ const VIRKAILIJA_PORT = 8081
 export const VIRKAILIJA_URL = `http://${VIRKAILIJA_HOSTNAME}:${VIRKAILIJA_PORT}`
 export const HAKIJA_URL = `http://${HAKIJA_HOSTNAME}:${HAKIJA_PORT}`
 export const API_MOCK_URL = process.env.API_MOCK_URL || 'http://127.0.0.1:42080'
+export const FAKESMTP_URL = process.env.FAKESMTP_URL || 'http://127.0.0.1:8025'
 export const TEST_Y_TUNNUS = '2050864-5'
 export const dummyPdfPath = path.join(__dirname, 'dummy.pdf')
 export const dummyExcelPath = path.join(__dirname, 'dummy.xls')

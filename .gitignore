@@ -24,7 +24,6 @@ scripts/postgres-docker/postgres-data-12-2/
 target/
 /test/screenshots/
 servers/site.retry
-fakesmtp/mail
 *~
 \#*
 .#*

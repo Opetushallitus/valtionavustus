@@ -28,7 +28,6 @@ function main {
   info "Using $image_tag"
 
   start_gh_actions_group "Pull and build images required for playwright tests"
-  $compose build db fakesmtp maksatuspalvelu
   docker build -t playwright-image -f Dockerfile.playwright-test-runner --build-arg "PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}" .
   end_gh_actions_group
 
@@ -45,6 +44,7 @@ function main {
   --env VIRKAILIJA_HOSTNAME=va\
   --env HAKIJA_HOSTNAME=va\
   --env API_MOCK_URL=http://api-mock:8080\
+  --env FAKESMTP_URL=http://fakesmtp:8025\
   --env HEADLESS=true \
   --env PLAYWRIGHT_WORKERS="${PLAYWRIGHT_WORKERS:-5}"\
   --env PLAYWRIGHT_RETRIES=2\

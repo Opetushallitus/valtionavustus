@@ -242,7 +242,10 @@
   (let [msg {:from "f@domain" :sender "s" :to ["t@domain"] :subject "s" :body "m" :email-type "paatos" :lang "l"}
         ids (mapcat (fn [_] (map :id (common-email/insert-email! msg (:from msg) (:sender msg) nil nil nil))) (range count))]
     (doseq [id ids]
-      (execute! "UPDATE virkailija.email SET created_at = now() - ? * interval '1 minute' WHERE id = ?" [minutes-old id])
+      (execute! "UPDATE virkailija.email
+                 SET created_at = now() - ? * interval '1 minute', subject = 'Generated email ' || id
+                 WHERE id = ?"
+                [minutes-old id])
       (when (not= attempt "none")
         (common-email/create-email-event id (= attempt "succeeded") msg)
         (execute! "UPDATE virkailija.email_event SET created_at = now() - ? * interval '1 minute' WHERE email_id = ?" [attempt-minutes-old id])))

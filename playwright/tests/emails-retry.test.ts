@@ -1,10 +1,16 @@
 import { APIRequestContext, test, expect } from '@playwright/test'
 import * as yup from 'yup'
-import { VIRKAILIJA_URL } from '../utils/constants'
+import { FAKESMTP_URL, VIRKAILIJA_URL } from '../utils/constants'
 import { emailsSchema } from '../utils/emails'
 
 const DAY_IN_MINUTES = 24 * 60
 const emailIdsSchema = yup.array().of(yup.number().required()).defined()
+const arrivedEmailsSchema = yup.object({
+  messages: yup
+    .array()
+    .of(yup.object({ Subject: yup.string().required() }).required())
+    .defined(),
+})
 
 test.describe('Email sending retry mechanism', () => {
   test('sends every saved email that has not been sent, and sends each of them once', async ({
@@ -92,6 +98,32 @@ test.describe('Email sending retry mechanism', () => {
       expect(attempts).toEqual([2, 1, 2, 1])
     })
 
+    const arrivedOnceIds = [
+      ...failedIds,
+      ...neverAttemptedIds,
+      ...waitedLongEnoughIds,
+      ...almostTwoWeeksOldIds,
+    ]
+    const notArrivedIds = [
+      ...justSavedIds,
+      ...alreadySentIds,
+      ...stillWaitingIds,
+      ...overTwoWeeksOldIds,
+    ]
+    const expectedArrivals = {
+      arrivedOnce: arrivedOnceIds.map(() => 1),
+      notArrived: notArrivedIds.map(() => 0),
+    }
+    const getArrivals = async () => {
+      const arrivedOnce = await getArrivedCounts(request, arrivedOnceIds)
+      const notArrived = await getArrivedCounts(request, notArrivedIds)
+      return { arrivedOnce, notArrived }
+    }
+
+    await test.step('exactly the emails that the retry sent arrive at the mail server', async () => {
+      await expect.poll(getArrivals).toEqual(expectedArrivals)
+    })
+
     await test.step('a second retry sends nothing again', async () => {
       await retryToSendEmail(request)
 
@@ -103,6 +135,8 @@ test.describe('Email sending retry mechanism', () => {
       expect(neverAttemptedAttempts).toEqual(neverAttemptedThenSent)
       expect(justSavedAttempts).toEqual(notSent)
       expect(alreadySentAttempts).toEqual(sentOnce)
+      const arrivals = await getArrivals()
+      expect(arrivals).toEqual(expectedArrivals)
     })
   })
 })
@@ -153,6 +187,17 @@ async function getSendAttempts(request: APIRequestContext, ids: number[]) {
   const body = await res.json()
   const attemptedIds = await emailIdsSchema.validate(body)
   return ids.map((id) => attemptedIds.filter((attemptedId) => attemptedId === id).length)
+}
+
+async function getArrivedCounts(request: APIRequestContext, ids: number[]) {
+  const res = await request.get(`${FAKESMTP_URL}/api/v1/search`, {
+    params: { query: 'to:t@domain subject:"Generated email"', limit: 500 },
+    failOnStatusCode: true,
+  })
+  const body = await res.json()
+  const { messages } = await arrivedEmailsSchema.validate(body)
+  const subjects = messages.map(({ Subject }) => Subject)
+  return ids.map((id) => subjects.filter((subject) => subject === `Generated email ${id}`).length)
 }
 
 async function retryToSendEmail(request: APIRequestContext) {
