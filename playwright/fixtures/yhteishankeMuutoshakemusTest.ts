@@ -50,7 +50,7 @@ export const yhteishankeMuutoshakemusTest =
         const first = otherOrganization(page, 0)
         const second = otherOrganization(page, 1)
 
-        await page.goto(submittedHakemusUrl)
+        await expect(page).toHaveURL(submittedHakemusUrl)
         await page.locator("[for='combined-effort.radio.0']").click()
         await expect(first.name).toBeVisible()
 
