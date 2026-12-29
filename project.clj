@@ -164,8 +164,7 @@
              :uberjar {:aot [oph.va.hakija.main]
                         :main oph.va.hakija.main}
              :server-local {:env {:config "server/config/local.edn"
-                                :configsecrets "../valtionavustus-secret/config/secret-dev.edn"
-                                :configdefaults "server/config/defaults.edn"}}
+                                  :configdefaults "server/config/defaults.edn"}}
 
              :server-test {:env {:config "server/config/docker-compose-test.edn"
                                  :configdefaults "server/config/defaults.edn"}}
