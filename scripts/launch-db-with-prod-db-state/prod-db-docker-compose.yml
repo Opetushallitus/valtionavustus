@@ -1,5 +1,3 @@
-version: '3.3'
-
 services:
   server-dev:
     image: postgres:12.2
