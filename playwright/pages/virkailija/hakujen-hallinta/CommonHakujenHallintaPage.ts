@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test'
+import { expect, Locator, Page } from '@playwright/test'
 import { MaksatuksetPage } from './maksatuksetPage'
 import { HakulomakePage } from './HakulomakePage'
 import { PaatosPage } from './PaatosPage'
@@ -81,7 +81,7 @@ export const CommonHakujenHallintaPage = (page: Page) => {
     paatos: page.getByTestId('päätös-välilehti'),
     valiselvitys: page.getByTestId('väliselvitys-välilehti'),
     loppuselvitys: page.getByTestId('loppuselvitys-välilehti'),
-    maksatukset: page.locator('a').getByText('Maksatukset'),
+    maksatukset: page.locator('#editor-subtab-selector').getByRole('link', { name: 'Maksatukset' }),
   }
   const locators = {
     hakuListingTable: hakuListingTableLocators(),
@@ -89,34 +89,37 @@ export const CommonHakujenHallintaPage = (page: Page) => {
     loadingAvustushaku: page.getByTestId(saveStatusTestId).locator('text=Ladataan tietoja'),
     savingToast: page.getByTestId(saveStatusTestId),
   }
+  async function openEditorTab(tab: Locator) {
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-current', 'page', { timeout: 10000 })
+  }
   async function switchToMaksatuksetTab() {
-    await tabLocators.maksatukset.click()
+    await openEditorTab(tabLocators.maksatukset)
     return MaksatuksetPage(page)
   }
   async function switchToHaunTiedotTab() {
-    await tabLocators.haunTiedot.click()
+    await openEditorTab(tabLocators.haunTiedot)
     const haunTiedotPage = HaunTiedotPage(page)
     await expect(haunTiedotPage.locators.registerNumber).toBeVisible()
     return haunTiedotPage
   }
   async function switchToHakulomakeTab() {
-    //await this.page.getByTestId('hakulomake-välilehti').click()
-    await tabLocators.hakulomake.click()
+    await openEditorTab(tabLocators.hakulomake)
     const hakulomakePage = HakulomakePage(page)
     await hakulomakePage.waitFormToBeLoaded()
     return hakulomakePage
   }
   async function switchToPaatosTab() {
-    await tabLocators.paatos.click()
+    await openEditorTab(tabLocators.paatos)
     return PaatosPage(page)
   }
   async function switchToValiselvitysTab() {
-    await tabLocators.valiselvitys.click()
+    await openEditorTab(tabLocators.valiselvitys)
     await expect(page.getByRole('heading', { name: 'Väliselvityslomake' })).toBeVisible()
     return ValiselvitysPage(page)
   }
   async function switchToLoppuselvitysTab() {
-    await tabLocators.loppuselvitys.click()
+    await openEditorTab(tabLocators.loppuselvitys)
     await expect(page.getByRole('heading', { name: 'Loppuselvityslomake' })).toBeVisible()
     return LoppuselvitysPage(page)
   }
