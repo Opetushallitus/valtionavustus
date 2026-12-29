@@ -36,6 +36,9 @@ const test = selvitysTest.extend<{
       hankkeenPaattymispaiva: moment().add(7, 'month').format('DD.MM.YYYY'),
     }
     await hakujenHallintaPage.createMuutoshakemusDisabledHaku(secondHakuProps)
+    const { hakuRole } = HaunTiedotPage(page).locators
+    await hakuRole.roleRow('Viivi Virkailija').select.selectOption('vastuuvalmistelija')
+    await expect(hakuRole.vastuuvalmistelija.name).toHaveValue('Viivi Virkailija')
     await use(secondHakuProps)
   },
   haunTiedotPage: async ({ secondHakuProps, avustushakuID, avustushakuName, page }, use) => {
@@ -201,17 +204,17 @@ test('sorting haku table', async ({ haunTiedotPage, avustushakuName, secondHakuP
   })
   await test.step('correct valmistelija for avustushaut', async () => {
     await expect(vastuuvalmistelija.cellValue(avustushakuName)).toContainText('_v')
-    await expect(vastuuvalmistelija.cellValue(secondAvustushakuName)).toContainText('_v')
+    await expect(vastuuvalmistelija.cellValue(secondAvustushakuName)).toContainText('VV')
   })
   await test.step('can be sorted by valmistelija', async () => {
     await vastuuvalmistelija.sort.click()
     const descSorted = await avustushaku.cellValues()
-    expect(descSorted.indexOf(avustushakuName)).toBeGreaterThan(
+    expect(descSorted.indexOf(avustushakuName)).toBeLessThan(
       descSorted.indexOf(secondAvustushakuName)
     )
     await vastuuvalmistelija.sort.click()
     const ascSorted = await avustushaku.cellValues()
-    expect(ascSorted.indexOf(avustushakuName)).toBeLessThan(
+    expect(ascSorted.indexOf(avustushakuName)).toBeGreaterThan(
       ascSorted.indexOf(secondAvustushakuName)
     )
   })
