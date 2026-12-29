@@ -219,6 +219,7 @@ export const HaunTiedotPage = (page: Page) => {
     for (const projectCode of codes.project) {
       if (projectCode !== NoProjectCodeProvided.code) {
         await locators.addProject.last().click()
+        await common.waitForSave()
         await locators.selectProjectWithCode(NoProjectCodeProvided.code).click()
         const projectsSaved = page.waitForResponse(
           (resp) =>
