@@ -1,6 +1,12 @@
 name: valtionavustus-local
+include:
+  - docker-compose.local-alb.yml
+
 services:
   va:
+    depends_on:
+      alb:
+        condition: service_started
     build:
       context: .
       target: va-server
@@ -10,9 +16,6 @@ services:
       - PAYMENT_SERVICE_HOST=maksatuspalvelu
       - config=/app/server/config/local.edn
       - configdefaults=/app/server/config/defaults.edn
-    ports:
-      - '127.0.0.1:8080:8080'
-      - '127.0.0.1:8081:8081'
 
   db:
     ports:

@@ -88,6 +88,11 @@ argumentit kirjoitetaan `--`:n jälkeen (esim. `task start -- --uberjar`), ja
 `task --summary <task>` näyttää, mitä argumentteja komento ottaa. Repositoryn
 `lein`-skripti takaa lukitun Leiningen-version.
 
+Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
+(`127.0.0.1:8080`) ja virkailijan (`127.0.0.1:8081`) pyynnöt samalle
+`va`-palvelimelle. Tämä koskee myös komentoa `task start -- --uberjar`.
+Kehitystilassa nREPL-yhteys porttiin 7999 menee suoraan palvelimelle.
+
 ### Suositeltu hakemistojärjestely
 
 ``` bash

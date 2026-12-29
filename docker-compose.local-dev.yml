@@ -1,6 +1,12 @@
 name: valtionavustus-local
+include:
+  - docker-compose.local-alb.yml
+
 services:
   va:
+    depends_on:
+      alb:
+        condition: service_started
     build:
       context: .
       target: va-base
@@ -9,8 +15,6 @@ services:
     # run lein for local development to get hot reload
     command: ./local_entrypoint.sh
     ports:
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:8081:8081"
       - "127.0.0.1:7999:7999"
     volumes:
       - type: bind
