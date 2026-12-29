@@ -1,4 +1,4 @@
-import { test as baseTest, expect } from '@playwright/test'
+import { test as baseTest, expect } from '../../fixtures/authenticatedTest'
 import { KoodienhallintaPage } from '../../pages/virkailija/koodienHallintaPage'
 import { switchUserIdentityTo, expectToBeDefined } from '../../utils/util'
 import { navigate } from '../../utils/navigate'
@@ -16,10 +16,6 @@ const test = baseTest.extend<{
 const colorDarkGray = 'rgb(153, 146, 144)'
 
 test.describe('Koodienhallinta', () => {
-  test.beforeEach(async ({ page }) => {
-    await switchUserIdentityTo(page, 'valtionavustus')
-  })
-
   test('koodienhallinta tab is hidden from non admin user', async ({ page }) => {
     await navigate(page, '/')
     const link = page.locator('a[href="/admin-ui/va-code-values/"]')

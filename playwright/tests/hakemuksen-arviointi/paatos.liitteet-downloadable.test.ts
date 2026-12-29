@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../../fixtures/authenticatedTest'
 import { HAKIJA_URL, VIRKAILIJA_URL } from '../../utils/constants'
 import type { Liite } from 'soresu-form/web/va/types'
 

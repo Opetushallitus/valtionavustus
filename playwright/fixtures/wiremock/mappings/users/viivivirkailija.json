@@ -1,0 +1,50 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/kayttooikeus-service/kayttooikeus/kayttaja",
+        "queryParameters": { "username": { "equalTo": "viivivirkailija" } }
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "bodyFileName": "kayttooikeus/viivivirkailija.json"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/kayttooikeus-service/kayttooikeus/kayttaja",
+        "queryParameters": { "oidHenkilo": { "equalTo": "1.2.246.562.24.99000000002" } }
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "bodyFileName": "kayttooikeus/viivivirkailija.json"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/oppijanumerorekisteri-service/henkilo/1.2.246.562.24.99000000002"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "kutsumanimi": "Viivi",
+          "sukunimi": "Virkailija",
+          "asiointiKieli": { "kieliKoodi": "fi" },
+          "yhteystiedotRyhma": [
+            {
+              "yhteystieto": [
+                {
+                  "yhteystietoTyyppi": "YHTEYSTIETO_SAHKOPOSTI",
+                  "yhteystietoArvo": "viivi.virkailja@exmaple.com"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

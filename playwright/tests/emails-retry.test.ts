@@ -1,4 +1,5 @@
-import { APIRequestContext, test, expect } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+import { test, expect } from '../fixtures/authenticatedTest'
 import * as yup from 'yup'
 import { FAKESMTP_URL, VIRKAILIJA_URL } from '../utils/constants'
 import { emailsSchema } from '../utils/emails'

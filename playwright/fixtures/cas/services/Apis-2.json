@@ -1,0 +1,7 @@
+{
+  "@class": "org.apereo.cas.services.CasRegisteredService",
+  "serviceId": "^http://(va:8081/api/v2/external/hankkeet/|api-mock:8080/(kayttooikeus|oppijanumerorekisteri)-service/j_spring_cas_security_check)$",
+  "id": 2,
+  "name": "Playwright service tickets",
+  "logoutType": "NONE"
+}

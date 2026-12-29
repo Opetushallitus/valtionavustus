@@ -1,4 +1,5 @@
-import { test as base, BrowserContext, Browser } from '@playwright/test'
+import { BrowserContext, Browser } from '@playwright/test'
+import { test as base } from './authenticatedTest'
 
 /**
  * Autosave timeout for tests (in milliseconds).
