@@ -241,7 +241,7 @@
           (send-saved-email! email-id msg)
           (catch Exception e
             (if over-hour-old
-              ;; fluentbit sends an alarm to pagerduty from error level logs
+              ;; log4j sends an alarm to PagerDuty from error level logs
               (log/error e "Failed to send email for 60 minutes:" email-id first-created-at)
               (log/info e "Failed to send email:" email-id first-created-at))))))))
 

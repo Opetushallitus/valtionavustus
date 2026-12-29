@@ -49,13 +49,12 @@ function rename_panes_to_match_the_script_they_run {
   tmux select-pane -t 3 -T run_hakija_server
   tmux select-pane -t 4 -T run_fakesmtp
   tmux select-pane -t 5 -T run_maksatuspalvelu
-  tmux select-pane -t 6 -T run_pagerduty
-  tmux select-pane -t 7 -T run_org_mock
+  tmux select-pane -t 6 -T run_api_mock
 }
 
 init
 
-$compose create --build -- va db fakesmtp maksatuspalvelu pagerduty org-mock
+$compose create --build -- va db fakesmtp maksatuspalvelu api-mock
 
 session="valtionavustus"
 
@@ -92,11 +91,7 @@ tmux send-keys "$up_cmd maksatuspalvelu" C-m
 
 tmux splitw
 tmux select-pane -t 6
-tmux send-keys "$up_cmd pagerduty" C-m
-
-tmux splitw
-tmux select-pane -t 7
-tmux send-keys "$up_cmd org-mock" C-m
+tmux send-keys "$up_cmd api-mock" C-m
 
 rename_panes_to_match_the_script_they_run
 

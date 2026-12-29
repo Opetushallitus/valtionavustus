@@ -44,6 +44,7 @@ function main {
   --env TZ='Europe/Helsinki'\
   --env VIRKAILIJA_HOSTNAME=va\
   --env HAKIJA_HOSTNAME=va\
+  --env API_MOCK_URL=http://api-mock:8080\
   --env HEADLESS=true \
   --env PLAYWRIGHT_WORKERS="${PLAYWRIGHT_WORKERS:-5}"\
   --env PLAYWRIGHT_RETRIES=2\

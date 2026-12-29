@@ -12,15 +12,13 @@ services:
         condition: service_started
       maksatuspalvelu:
         condition: service_started
-      pagerduty:
-        condition: service_started
-      org-mock:
-        condition: service_started
+      api-mock:
+        condition: service_healthy
     environment:
       JAVA_TOOL_OPTIONS: '-Duser.timezone="Europe/Helsinki"'
       config: '/app/server/config/local.edn'
       configdefaults: '/app/server/config/defaults.edn'
-      PAGERDUTY_API_ENDPOINT: 'http://pagerduty:8080/v2/enqueue'
+      PAGERDUTY_API_ENDPOINT: 'http://api-mock:8080/v2/enqueue'
       PAGERDUTY_ROUTING_KEY: '_not_used_on_local_dev_'
       PAYMENT_SERVICE_HOST: 'maksatuspalvelu'
       PAYMENT_SERVICE_HOST_KEY: 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDI3YbtcvUMQeejYZC/OEgKORe6gcYFqW+IblPkE07PrjGjHkrMzHbWYAe2BQOlaZ1leGE0SSceYYqSVbLmUSJ7bMv4QH3T+MSl2NtjH3KO3a6kX9nebc6xo3CVfm6CajdYol1/toBSXQqSwq7gcb4N1wL1Gr7569T5zXT3ecLRx/RgJTzDG1B1kWwQTDl0L8UHZuLkmuY6hnrDbfmMxYylMyqgDBUcLE9OXbO9KLQQMsHZz9X338p5jT7ZlxyfGPkNZXl7t7WPB82SWTiqL8bNOgCKWb0ktbhPIwxS4wNC0vcauT3bV/4tLG+Q9/L5GjMI4sSW3Kx9UxafJLzfxa3qtBNgTfTiwsdeDOlqHx0cpCwnA9jT/YJvt6sn+NUmPGscrb/9IgGiNO7t7MagVfhxBujimzKMojYRUsRaLgv5bKxsdBlr3OgNWzfQta2o1Ztc46bpzqd4d9WR+CHYCI+qznjU/KacFGLTwHj9BwpYXeuFzl1AAr8lX5mNFckuDbMP1PDxVg/ZEckk+qP+AOYuUyLPHoxu+9ow7ZxC4hXF1ht3CQllopxrlqHK2eSJJqwufqZEQYRXqzXP79+W0rZVHEQPTzAhbm8LDThwEcq7DoRWRE+kPxQM+Sq6l/PdCRjORITEI7iGl7bM2J1D/mB157ngWI7YNsJC9JnkzU8pFw=='
@@ -76,18 +74,12 @@ services:
       options:
         mode: 'non-blocking'
 
-  pagerduty:
-    image: mendhak/http-https-echo:43@sha256:c4a81744e620ad3cfbffa97374c9c0e545bb3d132b07ebc7745cce6ddee745a1
-    hostname: pagerduty
-    environment:
-      ECHO_BACK_TO_CLIENT: false
-
-  org-mock:
+  api-mock:
     image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     environment:
       # CVE-2026-114938: mitigate until WireMock ships a confirmed fixed JVM.
       JAVA_TOOL_OPTIONS: '-XX:-UseBASE64Intrinsics'
-    hostname: org-mock
+    hostname: api-mock
     command:
       - "--port"
       - "8080"

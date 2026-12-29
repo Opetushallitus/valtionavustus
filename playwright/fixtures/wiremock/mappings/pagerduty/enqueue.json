@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/v2/enqueue"
+  },
+  "response": {
+    "status": 202,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "status": "success",
+      "message": "Event processed",
+      "dedup_key": "{{randomValue length=32 type='HEXADECIMAL'}}"
+    }
+  }
+}

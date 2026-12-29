@@ -24,9 +24,9 @@ services:
     ports:
       - '127.0.0.1:42069:25'
 
-  pagerduty:
+  api-mock:
     ports:
-      - '127.0.0.1:8888:8080'
+      - '127.0.0.1:42080:8080'
 
   maksatuspalvelu:
     ports:

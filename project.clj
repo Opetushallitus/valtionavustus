@@ -184,6 +184,21 @@
 
   :uberjar-exclusions [#"^\." #"public/test"]
 
+  ;; Both log4j-core and log4j-layout-template-json have a plugin list with this name. Without merging,
+  ;; the uberjar loses JsonTemplateLayout: no JSON logs and no PagerDuty alerts.
+  ;; The file is a category count followed by the categories.
+  :uberjar-merge-with {#"Log4j2Plugins\.dat$"
+                       [(fn [in]
+                          (let [data (java.io.DataInputStream. in)]
+                            [(.readInt data) (.readAllBytes data)]))
+                        (fn [[count-a a] [count-b b]]
+                          [(+ count-a count-b) (byte-array (concat a b))])
+                        (fn [out [category-count categories]]
+                          (doto (java.io.DataOutputStream. out)
+                            (.writeInt category-count)
+                            (.write categories)
+                            (.flush)))]}
+
   :target-path "target/%s"
 
   :auto-clean true
