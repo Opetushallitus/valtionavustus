@@ -84,7 +84,7 @@
 
 
                          ;; other
-                         [metosin/ring-swagger-ui "5.33.0"]
+                         [metosin/ring-swagger-ui "5.36.0"]
 
                          [org.clojure/core.memoize "1.2.281"]]
 
