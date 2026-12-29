@@ -1,32 +1,39 @@
-import { expect } from '@playwright/test'
+import { expect, Locator } from '@playwright/test'
+import moment from 'moment-timezone'
 import { muutoshakemusTest as test } from '../fixtures/muutoshakemusTest'
 import { PaatosPage } from '../pages/virkailija/hakujen-hallinta/PaatosPage'
 import { HakujenHallintaPage } from '../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
+import { VIRKAILIJA_URL } from '../utils/constants'
 
-/*
-  selvitykset are not actually updated at the same time as paatos
-  and there can be a one-minute difference between the timestamps
-*/
-test.fixme('Shows the same updated date on the Päätös tab as on the Väliselvitys and Loppuselvitys tabs', async ({
+async function expectUpdatedAt(tabTimestamp: Locator, updatedAt: string) {
+  expect(updatedAt).toBeTruthy()
+  const localTime = moment(updatedAt).tz('Europe/Helsinki').format('D.M.YYYY [klo] H.mm')
+  await expect(tabTimestamp.locator('.date')).toHaveText(`Päivitetty: ${localTime}`)
+}
+
+test('Päätös, Väliselvitys and Loppuselvitys each show their own last update time', async ({
   page,
   avustushakuID,
 }) => {
   const hakujenHallintaPage = new HakujenHallintaPage(page)
-
   const paatosPage = PaatosPage(page)
-  await paatosPage.navigateTo(avustushakuID)
-  const paatosUpdatedAt = await paatosPage.locators.paatosUpdatedAt.locator('.date').textContent()
+  const api = `${VIRKAILIJA_URL}/api/avustushaku`
+  const [listing, valiselvitys, loppuselvitys] = await Promise.all([
+    page.waitForResponse(`${api}/listing`),
+    page.waitForResponse(`${api}/${avustushakuID}/init-selvitysform/valiselvitys`),
+    page.waitForResponse(`${api}/${avustushakuID}/init-selvitysform/loppuselvitys`),
+    paatosPage.navigateTo(avustushakuID),
+  ])
+
+  const haku = (await listing.json()).find(({ id }: { id: number }) => id === avustushakuID)
+  await expectUpdatedAt(paatosPage.locators.paatosUpdatedAt, haku.decision.updatedAt)
 
   const valiselvitysPage = await hakujenHallintaPage.commonHakujenHallinta.switchToValiselvitysTab()
-  const valiselvitysUpdatedAt = await valiselvitysPage.locators.updatedAt
-    .locator('.date')
-    .textContent()
+  await expectUpdatedAt(valiselvitysPage.locators.updatedAt, (await valiselvitys.json()).updated_at)
 
   await hakujenHallintaPage.switchToLoppuselvitysTab()
-  const loppuselvitysUpdatedAt = await hakujenHallintaPage.loppuselvitysUpdatedAt
-    .locator('.date')
-    .textContent()
-
-  expect(paatosUpdatedAt).toEqual(valiselvitysUpdatedAt)
-  expect(paatosUpdatedAt).toEqual(loppuselvitysUpdatedAt)
+  await expectUpdatedAt(
+    hakujenHallintaPage.loppuselvitysUpdatedAt,
+    (await loppuselvitys.json()).updated_at
+  )
 })
