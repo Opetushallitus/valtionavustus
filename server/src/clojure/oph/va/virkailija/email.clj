@@ -664,6 +664,3 @@
     (t/with-schedule (schedule
                       (cron-schedule
                        (get-in config [:email :persistent-retry :schedule])))))))
-
-(defn stop-persistent-retry-job []
-  (qs/delete-trigger (qs/start (qs/initialize)) (t/key (str "triggers." "EmailRetry"))))

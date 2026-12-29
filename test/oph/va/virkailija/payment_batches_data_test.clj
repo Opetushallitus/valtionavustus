@@ -2,8 +2,10 @@
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [oph.common.job-lock :as job-lock]
             [oph.soresu.common.db :as db]
+            [oph.va.virkailija.application-data :as application-data]
             [oph.va.virkailija.grant-data :as grant-data]
-            [oph.va.virkailija.payment-batches-data :as payment-batches-data]))
+            [oph.va.virkailija.payment-batches-data :as payment-batches-data]
+            [oph.va.virkailija.payments-data :as payments-data]))
 
 (def avustushaku-id -1)
 (def other-avustushaku-id -2)
@@ -60,6 +62,35 @@
         (finally (deliver finish-sends true)))
       (doseq [finished (vals finished-sends)]
         (is (true? (deref finished wait-ms false)))))))
+
+(deftest shutdown-lets-the-current-maksatus-finish-test
+  (let [batch-id (create-batch! avustushaku-id)
+        upload-started (promise)
+        finish-upload (promise)
+        marked-sent (atom [])]
+    (with-redefs [grant-data/get-grant (fn [id] {:id id})
+                  payment-batches-data/test-send-delay! (constantly nil)
+                  payment-batches-data/payments-to-send (constantly [{:payment {:id 1}} {:payment {:id 2}}])
+                  payment-batches-data/send-payment (fn [payment _ _]
+                                                      (deliver upload-started true)
+                                                      (deref finish-upload wait-ms :timeout)
+                                                      {:success true :payment payment})
+                  payments-data/update-payment (fn [payment _]
+                                                 (swap! marked-sent conj [(:id payment) (:paymentstatus-id payment)]))
+                  application-data/revoke-application-tokens (constantly nil)]
+      (try
+        (is (true? (payment-batches-data/start-send-job! avustushaku-id batch-id {})))
+        (is (true? (deref upload-started wait-ms false)))
+        (let [shutdown (future (payment-batches-data/stop-send-jobs!) :stopped)]
+          (is (= :still-waiting (deref shutdown 500 :still-waiting)))
+          (deliver finish-upload true)
+          (is (= :stopped (deref shutdown wait-ms :timeout))))
+        (is (= [[1 "sent"]] @marked-sent))
+        (is (= {:send-status "failed" :sent-count 1 :total-count 2}
+               (dissoc (payment-batches-data/get-batch-send-status avustushaku-id batch-id) :id)))
+        (finally
+          (deliver finish-upload true)
+          (reset! @#'payment-batches-data/stopping? false))))))
 
 (deftest status-query-cannot-block-a-starting-send-test
   (let [batch-id (create-batch! avustushaku-id)

@@ -8,7 +8,6 @@
             [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.soresu.common.config :refer [config]]
-            [oph.soresu.common.db :as db]
             [oph.va.hakija.db.migrations :as dbmigrations]
             [oph.va.virkailija.db.migrations :as virkailija-dbmigrations]
             [oph.va.hakija.officer-edit-auth :refer [officer-edit-auth-backend]]))
@@ -21,8 +20,7 @@
                                    "oph/va/virkailija/db/migrations"))
 
 (defn- shutdown []
-  (log/info "Shutting down...")
-  (db/close-datasource!))
+  (log/info "Shutting down..."))
 
 (defn- create-restricted-routes [] #'restricted-routes)
 (defn- create-all-routes [] #'all-routes)

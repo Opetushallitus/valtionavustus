@@ -35,7 +35,9 @@
                                                            :port                    virkailija-port
                                                            :auto-reload?            auto-reload?
                                                            :without-authentication? (without-authentication?)})]
-      (.addShutdownHook (Runtime/getRuntime) (Thread. stop-hakija-server))
-      (.addShutdownHook (Runtime/getRuntime) (Thread. stop-virkailija-server))
+      ;; The servers share the database pool, and stopping virkailija closes it.
+      (.addShutdownHook (Runtime/getRuntime) (Thread. (fn []
+                                                        (stop-hakija-server)
+                                                        (stop-virkailija-server))))
       (log/info "Servers started, blocking main thread...")
       @(promise))))

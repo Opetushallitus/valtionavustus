@@ -10,6 +10,7 @@
             [oph.va.hakija.db.migrations :as hakija-dbmigrations]
             [buddy.auth.backends.session :as buddy-session]
             [clojure.tools.logging :as log]
+            [clojurewerkz.quartzite.scheduler :as qs]
             [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.common.background-job-supervisor :as job-supervisor]
@@ -18,6 +19,7 @@
             [oph.va.virkailija.authentication :as auth]
             [oph.va.virkailija.email :as email]
             [oph.va.virkailija.va-users :as va-users]
+            [oph.va.virkailija.payment-batches-data :as payment-batches-data]
             [oph.va.virkailija.notification-scheduler :as notification-scheduler]
             [oph.va.virkailija.rondo-scheduling :as rondo-scheduling]
             [oph.va.virkailija.muistutus-scheduling :as muistutus-scheduling]
@@ -50,14 +52,11 @@
   (if (get-in config [:va-users :use-cache?])
     (va-users/stop-background-job-update-va-users-cache))
   (job-supervisor/await-jobs!)
-  (rondo-scheduling/stop-schedule-from-rondo)
-  (notification-scheduler/stop-notification-scheduler)
   (when (get-in config [:integration-healthcheck :enabled?])
     (healthcheck/stop-schedule-status-update!))
-  (when (get-in config [:reminder-scheduler :enabled?])
-    (muistutus-scheduling/stop-schedule-raportointivelvoite-muistutusviestit))
-  (when (get-in config [:email :persistent-retry :enabled?])
-    (email/stop-persistent-retry-job))
+  (payment-batches-data/stop-send-jobs!)
+  (let [wait-for-running-jobs? true]
+    (qs/shutdown (qs/initialize) wait-for-running-jobs?))
   (db/close-datasource!))
 
 (defn- query-string-for-redirect-location [original-request]

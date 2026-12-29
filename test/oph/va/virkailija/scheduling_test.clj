@@ -7,9 +7,11 @@
             [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :as db]
             [oph.va.virkailija.notification-scheduler :as notification-scheduler]
+            [oph.va.virkailija.payment-batches-data :as payment-batches-data]
             [oph.va.virkailija.remote-file-service :refer [RemoteFileService]]
             [oph.va.virkailija.rondo-scheduling :as rondo-scheduling]
-            [oph.va.virkailija.rondo-service :as rondo-service])
+            [oph.va.virkailija.rondo-service :as rondo-service]
+            [oph.va.virkailija.server :as server])
   (:import (org.quartz.impl.matchers GroupMatcher)))
 
 (use-fixtures :once (fn [run-tests]
@@ -39,6 +41,30 @@
                             (t/start-now)))
       (is (true? (deref quartz-job-ran wait-ms false)))
       (finally (qs/shutdown scheduler true)))))
+
+(def slow-job-started (promise))
+(def finish-slow-job (promise))
+(def shutdown-events (atom []))
+
+(defjob SlowTestJob [_ctx]
+  (deliver slow-job-started true)
+  (deref finish-slow-job wait-ms :timeout)
+  (swap! shutdown-events conj :job-finished))
+
+(deftest shutdown-waits-for-a-running-job-before-closing-the-database-test
+  (qs/schedule (qs/start (qs/initialize))
+               (j/build (j/of-type SlowTestJob)
+                        (j/with-identity (j/key "jobs.slow")))
+               (t/build (t/with-identity (t/key "triggers.slow"))
+                        (t/start-now)))
+  (is (true? (deref slow-job-started wait-ms false)))
+  (with-redefs [db/close-datasource! #(swap! shutdown-events conj :database-closed)
+                payment-batches-data/stop-send-jobs! (constantly nil)]
+    (let [shutdown (future (#'server/shutdown) :shut-down)]
+      (is (= :still-waiting (deref shutdown 1500 :still-waiting)))
+      (deliver finish-slow-job true)
+      (is (= :shut-down (deref shutdown wait-ms :timeout)))
+      (is (= [:job-finished :database-closed] @shutdown-events)))))
 
 (deftest only-one-instance-runs-a-job-at-a-time-test
   (let [job-name (unique-job-name)

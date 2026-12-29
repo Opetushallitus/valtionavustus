@@ -74,7 +74,3 @@
                     (repeat-forever)
                     (with-interval-in-minutes 60))))]
     (qs/schedule s job trigger)))
-
-(defn stop-schedule-raportointivelvoite-muistutusviestit []
-  (log/info "Stopping background job: raportointivelvoite muistutusviestit...")
-  (qs/shutdown @muistutus-scheduler))

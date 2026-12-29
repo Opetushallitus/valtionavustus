@@ -103,6 +103,7 @@ export class VaServiceStack extends cdk.Stack {
 
     taskDefinition.addContainer('valtionavustukset-container', {
       image: valtionavustuksetImage,
+      stopTimeout: Duration.seconds(120), // Fargate maximum, gives running jobs time to finish
       healthCheck: {
         command: ['CMD-SHELL', 'curl -f http://localhost:8081/api/healthcheck || exit 1'],
         interval: Duration.seconds(10),

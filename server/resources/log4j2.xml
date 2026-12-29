@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="warn">
+<!-- Log4j's own shutdown hook would stop logging while the service still waits for running jobs. -->
+<Configuration status="warn" shutdownHook="disable">
   <Appenders>
     <Console name="ApplicationLog" target="SYSTEM_OUT">
       <Filters>

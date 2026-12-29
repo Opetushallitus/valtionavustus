@@ -87,6 +87,3 @@
                     (cron-schedule
                      (:scheduling (:rondo-scheduler config))))))]
     (qs/schedule s job trigger)))
-
-(defn stop-schedule-from-rondo []
-  (qs/delete-trigger (qs/start (qs/initialize)) (t/key "triggers.Rondo")))

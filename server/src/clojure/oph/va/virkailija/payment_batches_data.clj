@@ -232,6 +232,10 @@
     (when-let [delay-ms (get-in config [:test-apis :maksatus-send-delay-ms])]
       (Thread/sleep (long delay-ms)))))
 
+(defonce ^:private running-sends (atom #{}))
+
+(defonce ^:private stopping? (atom false))
+
 (defn- run-send-job!
   "Sends the maksuera's maksatukset, the maksatus emails and the tasmaytysraportti. Writes progress
    and the terminal status onto the era's row so the state survives the process dying mid-flight.
@@ -243,6 +247,8 @@
     (try
       (doseq [{:keys [application payment]} (payments-to-send (:id grant))]
         (test-send-delay!)
+        (when @stopping?
+          (throw (ex-info "Service is shutting down, the rest of the maksatukset must be sent again" {})))
         (let [result (send-payment payment application data)]
           (if (:success result)
             (do
@@ -282,7 +288,9 @@
   [avustushaku-id batch-id identity]
   (let [batch (assoc (get-batch batch-id) :documents (get-batch-documents batch-id))
         grant (grant-data/get-grant (:grant-id batch))
-        started? (promise)]
+        started? (promise)
+        ended (promise)]
+    (swap! running-sends conj ended)
     (future
       ;; run-send-job! catches Throwable itself, but its catch and finally touch the database and
       ;; can throw in turn. A throwable escaping into a future is swallowed without a trace.
@@ -299,8 +307,17 @@
         (catch Throwable e
           (log/error e "Maksatus send job escaped for batch" batch-id))
         (finally
-          (deliver started? false))))
+          (deliver started? false)
+          (swap! running-sends disj ended)
+          (deliver ended true))))
     @started?))
+
+(defn stop-send-jobs!
+  "Lets every running send finish the maksatus it is sending, so that it gets marked sent, and
+   waits for the sends to end. A send that had maksatukset left ends as failed."
+  []
+  (reset! stopping? true)
+  (run! deref @running-sends))
 
 (defn- set-batch-documents [batch]
   (assoc batch :documents (get-batch-documents (:id batch))))

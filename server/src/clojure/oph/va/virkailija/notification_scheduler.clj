@@ -123,10 +123,3 @@
 (defn start-notification-scheduler []
   (let [jobs (get-notification-jobs)]
     (doseq [job jobs] (start-job job))))
-
-(defn- stop-job [job]
-  (qs/delete-trigger (qs/start (qs/initialize)) (t/key (str "triggers." (:key job)))))
-
-(defn stop-notification-scheduler []
-  (let [jobs (get-notification-jobs)]
-    (doseq [job jobs] (stop-job job))))
