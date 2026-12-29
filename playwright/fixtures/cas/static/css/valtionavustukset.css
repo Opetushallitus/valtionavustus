@@ -1,0 +1,267 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  color: #35424a;
+}
+
+header, .logos, .environment {
+  display: flex;
+  align-items: center;
+}
+
+header {
+  background: white;
+  padding: 24px 3vw;
+  justify-content: space-between;
+}
+
+.logos {
+  gap: 4vw;
+}
+
+.logos img {
+  width: min(45vw, 240px);
+}
+
+.logos img + img {
+  width: min(40vw, 220px);
+}
+
+.environment {
+  gap: 9px;
+  color: #425568;
+  font-size: 14px;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+main {
+  flex: 1;
+  padding: clamp(24px, 5.2vh, 64px) 20px;
+  background:
+    linear-gradient(#1b1b19a1, #403f372e 52%, #28292552),
+    #506572 url('../images/desk.jpg') center / cover;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1, main > p {
+  color: white;
+  text-align: center;
+  text-shadow: 0 1px 5px #0004;
+}
+
+h1 {
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+main > p {
+  margin: 7px 0 22px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 760px;
+  margin: auto;
+  padding: 34px;
+  gap: 34px;
+  border-radius: 5px;
+  background: #f8f6f3;
+  box-shadow: 0 2px 11px #0004;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 550;
+}
+
+.panel p {
+  font-size: 14px;
+  color: #59656c;
+}
+
+section {
+  padding: 20px 0 20px 10px;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+  margin: 28px 0 18px;
+}
+
+form [role='alert'] {
+  color: #a12020;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+input, #submitBtn {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  border-radius: 4px;
+}
+
+input {
+  border: 1px solid #bdc9d0;
+  padding: 0 13px;
+  background: white;
+}
+
+input::placeholder {
+  color: #5b6876;
+}
+
+input:focus, button:focus-visible {
+  outline: 3px solid #80baff99;
+  outline-offset: 1px;
+  border-color: #5092ed;
+}
+
+.password {
+  position: relative;
+  min-width: 0;
+}
+
+#password {
+  padding-right: 44px;
+}
+
+.password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: #607180;
+}
+
+.password button[aria-pressed='false'] .slash {
+  display: none;
+}
+
+#submitBtn {
+  background: #007c9f;
+  margin-top: 11px;
+  font-weight: 600;
+  color: white;
+}
+
+#submitBtn:hover {
+  background: #006d8e;
+}
+
+aside {
+  background: #ffffffad;
+  border: 1px solid #d6d5d3;
+  border-radius: 10px;
+  padding: 19px 22px 10px;
+}
+
+aside p {
+  margin: 6px 0 10px;
+}
+
+aside button {
+  width: 100%;
+  position: relative;
+  padding: 9px 24px 9px 5px;
+  text-align: left;
+  font-size: 13px;
+  color: #59656c;
+  border-top: 1px solid #dee2e4;
+}
+
+aside strong {
+  display: block;
+  font-size: 15px;
+  color: #006d8e;
+}
+
+aside button:hover, aside button[aria-pressed='true'] {
+  background: #e8f4ff;
+}
+
+aside button::after {
+  content: '';
+  position: absolute;
+  top: 42%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(-45deg);
+  border: solid #006d8e;
+  border-width: 0 2px 2px 0;
+}
+
+aside button[aria-pressed='true']::after {
+  height: 12px;
+  top: 34%;
+  transform: rotate(45deg);
+}
+
+@media (max-width: 780px) {
+  header {
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  main {
+    padding: 24px 12px;
+  }
+
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px;
+    max-width: 440px;
+  }
+
+  section {
+    padding: 0;
+  }
+
+  form {
+    gap: 12px;
+    margin: 18px 0 12px;
+  }
+
+  #submitBtn {
+    margin-top: 2px;
+  }
+
+  aside {
+    padding: 16px 16px 6px;
+  }
+}

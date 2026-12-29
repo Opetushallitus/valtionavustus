@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fi" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virkailijan kirjautuminen – Valtionavustukset</title>
+    <link rel="stylesheet" th:href="@{/css/valtionavustukset.css}" />
+    <script defer th:src="@{/js/valtionavustukset.js}"></script>
+  </head>
+  <body>
+    <header>
+      <div class="logos">
+        <img th:src="@{/images/oph.png}" alt="Opetushallitus" />
+        <img th:src="@{/images/okm.png}" alt="Opetus- ja kulttuuriministeriö" />
+      </div>
+      <div class="environment">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M12 17v4M8 21h8" />
+        </svg>
+        Testiympäristö
+      </div>
+    </header>
+    <main>
+      <h1>Valtionavustukset</h1>
+      <p>Virkailijan kirjautuminen</p>
+      <div class="panel">
+        <section>
+          <h2>Kirjaudu testitunnuksilla</h2>
+          <form id="fm1" method="post" th:object="${credential}">
+            <p th:if="${#fields.hasErrors('*')}" role="alert">
+              Kirjautuminen epäonnistui. Tarkista käyttäjätunnus ja salasana.
+            </p>
+            <input type="hidden" name="execution" th:value="${flowExecutionKey}" />
+            <input type="hidden" name="_eventId" value="submit" />
+            <input
+              th:field="*{username}"
+              aria-label="Käyttäjätunnus"
+              placeholder="Käyttäjätunnus"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              autofocus
+            />
+            <div class="password">
+              <input
+                th:field="*{password}"
+                type="password"
+                aria-label="Salasana"
+                placeholder="Salasana"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" aria-label="Näytä salasana" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path class="slash" d="M3 3l18 18" />
+                </svg>
+              </button>
+            </div>
+            <button type="submit" id="submitBtn">Kirjaudu</button>
+          </form>
+          <p>Kaikkien testikäyttäjien salasana on <strong id="test-password">test</strong>.</p>
+        </section>
+        <aside>
+          <h2>Testikäyttäjät</h2>
+          <p>Valitse käyttäjä, niin tunnukset täyttyvät automaattisesti.</p>
+          <button type="button"><strong>paivipaakayttaja</strong>Pääkäyttäjä</button>
+          <button type="button"><strong>viivivirkailija</strong>Virkailija</button>
+          <button type="button"><strong>jotpakayttaja</strong>JOTPAn pääkäyttäjä</button>
+          <button type="button"><strong>valtionavustus</strong>Pääkäyttäjä (Playwright)</button>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
