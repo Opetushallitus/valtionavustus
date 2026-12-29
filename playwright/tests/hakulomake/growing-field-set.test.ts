@@ -269,7 +269,11 @@ const test = defaultValues.extend<Fixtures>({
         answers.contactPersonEmail
       )
       await hakijaAvustusHakuPage.page.goto(hakemusUrl)
-      await hakijaAvustusHakuPage.fillApplication(answers, TEST_Y_TUNNUS)
+      await hakijaAvustusHakuPage.fillApplication(
+        { ...answers, projectName: undefined },
+        TEST_Y_TUNNUS
+      )
+      await hakijaAvustusHakuPage.waitForEditSaved()
 
       const { first, second, third } = growingSets
       await test.step('growing set shows label', async () => {
@@ -349,9 +353,11 @@ test.describe.parallel('growing field set', () => {
       await first.tavoite.fill('a')
       await first.remove.click()
       await expect(first.tavoite).toHaveValue('')
+      await hakijaAvustusHakuPage.waitForEditSaved()
     })
     await test.step('after reload can still fill field', async () => {
       await page.reload()
+      await expect(first.tavoite).toHaveValue('')
       await first.tavoite.fill('a')
       await expect(first.tavoite).toHaveValue('a')
       await first.toiminta.fill('b')
