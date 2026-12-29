@@ -161,7 +161,11 @@ export const HaunTiedotPage = (page: Page) => {
 
   async function allowExternalApi(allow: boolean) {
     await expect(page.getByRole('heading', { name: 'Salli tietojen automaattinen' })).toBeVisible()
-    await page.click(`label[for="allow_visibility_in_external_system_${allow}"]`)
+    await common.waitForAvustushakuReady()
+
+    const id = `allow_visibility_in_external_system_${allow}`
+    await page.locator(`label[for="${id}"]`).click()
+    await expect(page.locator(`#${id}`)).toBeChecked()
     await common.waitForSave()
   }
 
