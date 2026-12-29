@@ -20,7 +20,9 @@ muutoshakemusTest(
   async ({ page, submitMultipleHakemukset, avustushakuID }) => {
     expect(submitMultipleHakemukset).toBeDefined()
     const hakemustenArviointiPage = new HakemustenArviointiPage(page)
-    const hakemusId = await hakemustenArviointiPage.navigateToLatestHakemusArviointi(avustushakuID)
+    await hakemustenArviointiPage.navigate(avustushakuID)
+    await hakemustenArviointiPage.selectHakemusFromList('Pieni säätö')
+    const hakemusId = await hakemustenArviointiPage.getHakemusID()
     await hakemustenArviointiPage.closeHakemusDetails()
     await hakemustenArviointiPage.openUkotusModal(hakemusId)
     await expect(page.getByTestId('ukotusModal')).toContainText('Pieni säätö')
