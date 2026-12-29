@@ -10,9 +10,13 @@ source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/deploy-functions.sh"
 trap clean EXIT
 
 readonly RESULTS_DIR="$repo/playwright-results"
-compose="docker-compose -f docker-compose.yml -f docker-compose-playwright.yml"
+compose="docker-compose -f docker-compose.yml -f docker-compose-playwright-multiple-backends.yml"
+readonly PLAYWRIGHT_NETWORK="valtionavustus-playwright_default"
 
 function clean {
+  if [[ $? -ne 0 ]]; then
+    $compose logs --tail 80 va va-1 || true
+  fi
   $compose down
 }
 
@@ -32,12 +36,12 @@ function main {
   docker build -t playwright-image -f Dockerfile.playwright-test-runner --build-arg "PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}" .
   end_gh_actions_group
 
-  start_gh_actions_group "Start services"
-  $compose up --no-build --wait va
+  start_gh_actions_group "Start services and configure Floci ALB"
+  $compose up --no-build --wait --wait-timeout 180 va
   end_gh_actions_group
 
   start_gh_actions_group "run playwright tests"
-  docker run --rm --network valtionavustus-playwright_default \
+  docker run --rm --network "$PLAYWRIGHT_NETWORK" \
   -v "$RESULTS_DIR":/playwright-results\
   --init \
   --ipc=host \
@@ -57,8 +61,6 @@ function main {
   "$@"
 
   end_gh_actions_group
-
-  clean
 }
 
 main "$@"

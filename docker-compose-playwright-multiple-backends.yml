@@ -1,0 +1,42 @@
+name: valtionavustus-playwright
+services:
+  # Keep Playwright's URLs stable as backends are added.
+  va: !override
+    image: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
+    depends_on:
+      va-1:
+        condition: service_healthy
+    volumes:
+      - ./deploy-scripts/playwright-alb.yml:/playwright-alb.yml:ro
+    configs:
+      - source: create-alb
+        target: /etc/floci/init/ready.d/create-alb.sh
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://localhost:8080/api/healthcheck &&
+          curl -fsS http://localhost:8081/api/healthcheck
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  va-1:
+    extends:
+      file: docker-compose.yml
+      service: va
+    hostname: va-1
+    environment:
+      config: '/app/server/config/docker-compose-test.edn'
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/api/healthcheck"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+configs:
+  create-alb:
+    content: >-
+      curl -sS --fail-with-body
+      --data 'Action=CreateStack&Version=2010-05-15&StackName=playwright'
+      --data-urlencode TemplateBody@/playwright-alb.yml
+      http://localhost:4566/
