@@ -3,43 +3,105 @@ import * as yup from 'yup'
 import { VIRKAILIJA_URL } from '../utils/constants'
 import { emailsSchema } from '../utils/emails'
 
+const DAY_IN_MINUTES = 24 * 60
 const emailIdsSchema = yup.array().of(yup.number().required()).defined()
 
 test.describe('Email sending retry mechanism', () => {
-  test('retries only the emails that failed to be sent, and sends each of them once', async ({
+  test('sends every saved email that has not been sent, and sends each of them once', async ({
     request,
   }) => {
     await deleteEmailsAndEmailEvents(request)
-    const failedIds = await generateEmails(request, { count: 10, success: false })
-    const alreadySentIds = await generateEmails(request, { count: 5, success: true })
+    const failedIds = await generateEmails(request, {
+      count: 10,
+      attempt: 'failed',
+      minutesOld: 3,
+    })
+    const neverAttemptedIds = await generateEmails(request, {
+      count: 3,
+      attempt: 'none',
+      minutesOld: 3,
+    })
+    const justSavedIds = await generateEmails(request, { count: 2, attempt: 'none', minutesOld: 0 })
+    const alreadySentIds = await generateEmails(request, {
+      count: 5,
+      attempt: 'succeeded',
+      minutesOld: 3,
+    })
+    const waitedLongEnoughIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 60,
+      attemptMinutesOld: 35,
+    })
+    const stillWaitingIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 60,
+      attemptMinutesOld: 25,
+    })
+    const almostTwoWeeksOldIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 14 * DAY_IN_MINUTES - 60,
+    })
+    const overTwoWeeksOldIds = await generateEmails(request, {
+      count: 1,
+      attempt: 'failed',
+      minutesOld: 14 * DAY_IN_MINUTES + 60,
+    })
     const failedOnceThenSent = failedIds.map(() => 2)
     const sentOnce = alreadySentIds.map(() => 1)
+    const neverAttemptedThenSent = neverAttemptedIds.map(() => 1)
+    const notSent = justSavedIds.map(() => 0)
 
-    await test.step('before the retry only the failed emails are waiting', async () => {
+    await test.step('before the retry only the failed emails have a failed attempt', async () => {
       expect(failedIds).toHaveLength(10)
+      expect(neverAttemptedIds).toHaveLength(3)
+      expect(justSavedIds).toHaveLength(2)
       expect(alreadySentIds).toHaveLength(5)
       const waitingIds = await getEmailIds(request, 'sent/failed')
       expect(waitingIds).toEqual(expect.arrayContaining(failedIds))
       expect(waitingIds.filter((id) => alreadySentIds.includes(id))).toEqual([])
     })
 
-    await test.step('retry sends the 10 failed emails and skips the 5 already sent', async () => {
+    await test.step('retry sends the 10 failed and 3 never attempted emails, and skips the 5 already sent and 2 just saved', async () => {
       await retryToSendEmail(request)
 
       const failedAttempts = await getSendAttempts(request, failedIds)
+      const neverAttemptedAttempts = await getSendAttempts(request, neverAttemptedIds)
+      const justSavedAttempts = await getSendAttempts(request, justSavedIds)
       const alreadySentAttempts = await getSendAttempts(request, alreadySentIds)
       const succeededIds = await getEmailIds(request, 'sent/succeeded')
       expect(failedAttempts).toEqual(failedOnceThenSent)
+      expect(neverAttemptedAttempts).toEqual(neverAttemptedThenSent)
+      expect(justSavedAttempts).toEqual(notSent)
       expect(alreadySentAttempts).toEqual(sentOnce)
-      expect(succeededIds).toEqual(expect.arrayContaining([...failedIds, ...alreadySentIds]))
+      expect(succeededIds).toEqual(
+        expect.arrayContaining([...failedIds, ...neverAttemptedIds, ...alreadySentIds])
+      )
+    })
+
+    await test.step('retry waits longer after each failed attempt and gives up after two weeks', async () => {
+      const backoffIds = [
+        ...waitedLongEnoughIds,
+        ...stillWaitingIds,
+        ...almostTwoWeeksOldIds,
+        ...overTwoWeeksOldIds,
+      ]
+      const attempts = await getSendAttempts(request, backoffIds)
+      expect(attempts).toEqual([2, 1, 2, 1])
     })
 
     await test.step('a second retry sends nothing again', async () => {
       await retryToSendEmail(request)
 
       const failedAttempts = await getSendAttempts(request, failedIds)
+      const neverAttemptedAttempts = await getSendAttempts(request, neverAttemptedIds)
+      const justSavedAttempts = await getSendAttempts(request, justSavedIds)
       const alreadySentAttempts = await getSendAttempts(request, alreadySentIds)
       expect(failedAttempts).toEqual(failedOnceThenSent)
+      expect(neverAttemptedAttempts).toEqual(neverAttemptedThenSent)
+      expect(justSavedAttempts).toEqual(notSent)
       expect(alreadySentAttempts).toEqual(sentOnce)
     })
   })
@@ -51,12 +113,24 @@ async function deleteEmailsAndEmailEvents(request: APIRequestContext) {
   })
 }
 
+interface GeneratedEmails {
+  count: number
+  attempt: 'succeeded' | 'failed' | 'none'
+  minutesOld: number
+  attemptMinutesOld?: number
+}
+
 async function generateEmails(
   request: APIRequestContext,
-  data: { count: number; success: boolean }
+  { count, attempt, minutesOld, attemptMinutesOld = minutesOld }: GeneratedEmails
 ) {
   const res = await request.post(`${VIRKAILIJA_URL}/api/test/email/generate-emails`, {
-    data,
+    data: {
+      count,
+      attempt,
+      'minutes-old': minutesOld,
+      'attempt-minutes-old': attemptMinutesOld,
+    },
     failOnStatusCode: true,
   })
   const ids = await res.json()

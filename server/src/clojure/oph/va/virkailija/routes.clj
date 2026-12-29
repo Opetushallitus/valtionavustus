@@ -186,8 +186,7 @@
 (defn get-emails-for-email-type [email-type]
   (log/info (str "Fetching emails for email type: " email-type))
   (let [emails (query "SELECT email.id, formatted, to_address, bcc, cc, subject, reply_to, from_address FROM virkailija.email
-                       JOIN email_event ON (email.id = email_event.email_id)
-                       WHERE email_type = ?::email_type
+                       WHERE email.email_type = ?::email_type
                        ORDER BY email.created_at DESC"
                       [email-type])]
     (log/info (str "Succesfully fetched emails for email type: " email-type))
@@ -205,8 +204,8 @@
 (defn get-emails [hakemus-id email-type]
   (log/info (str "Fetching emails for hakemus with id: " hakemus-id))
   (let [emails (query "SELECT email.id, formatted, to_address, bcc, cc, subject, reply_to, from_address FROM virkailija.email
-                       JOIN email_event ON (email.id = email_event.email_id)
-                       WHERE hakemus_id = ? AND email_type = ?::email_type"
+                       WHERE email.hakemus_id = ? AND email.email_type = ?::email_type
+                       ORDER BY email.id"
                       [hakemus-id email-type])]
     (log/info (str "Succesfully fetched email for hakemus with hakemus-id: " hakemus-id))
     emails))
@@ -214,8 +213,8 @@
 (defn get-avustushaku-emails [avustushaku-id email-type]
   (log/info (str "Fetching emails for avustushaku with id: " avustushaku-id))
   (let [emails (query "SELECT email.id, formatted, from_address, to_address, bcc, cc, subject, attachment_title, attachment_description FROM virkailija.email
-                       JOIN email_event ON (email.id = email_event.email_id)
-                       WHERE avustushaku_id = ? AND email_type = ?::virkailija.email_type"
+                       WHERE email.avustushaku_id = ? AND email.email_type = ?::virkailija.email_type
+                       ORDER BY email.id"
                       [avustushaku-id email-type])]
     (log/info (str "Succesfully fetched emails for avustushaku with id: " avustushaku-id))
     emails))
@@ -239,25 +238,25 @@
 (defn get-send-attempt-email-ids []
   (map :email-id (query "SELECT email_id FROM virkailija.email_event" [])))
 
-(defn generate-emails [count success?]
+(defn generate-emails [{:keys [count attempt minutes-old attempt-minutes-old]}]
   (let [msg {:from "f@domain" :sender "s" :to ["t@domain"] :subject "s" :body "m" :email-type "paatos" :lang "l"}
-        ids (mapcat (fn [_] (map :id (common-email/insert-email! msg (:from msg) (:sender msg)))) (range count))]
+        ids (mapcat (fn [_] (map :id (common-email/insert-email! msg (:from msg) (:sender msg) nil nil nil))) (range count))]
     (doseq [id ids]
-      (common-email/create-email-event id success? msg))
+      (execute! "UPDATE virkailija.email SET created_at = now() - ? * interval '1 minute' WHERE id = ?" [minutes-old id])
+      (when (not= attempt "none")
+        (common-email/create-email-event id (= attempt "succeeded") msg)
+        (execute! "UPDATE virkailija.email_event SET created_at = now() - ? * interval '1 minute' WHERE email_id = ?" [attempt-minutes-old id])))
     ids))
 
 (defn delete-generated-emails-and-events []
   (execute! "
-    WITH removable_emails AS (
+    WITH removed_events AS (
       DELETE FROM virkailija.email_event
       WHERE email_id IN (
         SELECT id FROM virkailija.email WHERE sender = 's'
       )
-      RETURNING virkailija.email_event.email_id
     )
-    DELETE FROM virkailija.email WHERE id IN (
-      SELECT email_id FROM removable_emails
-    )
+    DELETE FROM virkailija.email WHERE sender = 's'
   " []))
 
 (compojure-api/defroutes test-api-routes
@@ -563,10 +562,13 @@
     (ok (get-send-attempt-email-ids)))
 
   (compojure-api/POST "/email/generate-emails" []
-    :body [body {:count s/Num :success s/Bool}]
+    :body [body {:count s/Int
+                 :attempt (s/enum "succeeded" "failed" "none")
+                 :minutes-old s/Int
+                 :attempt-minutes-old s/Int}]
     :return [s/Num]
-    :summary "Generate emails that either were sent or failed to be sent and return ids"
-    (ok (generate-emails (:count body) (:success body))))
+    :summary "Generate saved emails with the given age, send attempt and attempt age, and return ids"
+    (ok (generate-emails body)))
 
   (compojure-api/POST "/email/delete-generated-emails-and-events" []
     :summary "Delete all emails and events that were generated from generate-emails"

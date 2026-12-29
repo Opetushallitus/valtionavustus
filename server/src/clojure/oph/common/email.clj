@@ -178,72 +178,67 @@
       (log/error (.toString e))
       (log/error (str "Failed to store email event for email: " email-id)))))
 
-(defn- try-send-msg [{:keys [to from sender subject bcc cc email-type reply-to attachment hakemus-id avustushaku-id muutoshakemus-id lang]}
-                     body
-                     email-id]
-  (let [email-event {:email-type       email-type
-                     :hakemus-id       hakemus-id
-                     :avustushaku-id   avustushaku-id
-                     :muutoshakemus-id muutoshakemus-id}
-        message {:to         to
-                 :from       from
-                 :sender     sender
-                 :bcc        bcc
-                 :cc         cc
-                 :reply-to   reply-to
-                 :subject    subject
-                 :attachment attachment
-                 :email-type email-type
-                 :lang       lang}]
-    (if (not (valid-message? message))
-      (let [log-message (format "Failed to send invalid email with id: %s" email-id)]
-        (log/info log-message)
-        (create-email-event email-id false email-event)
-        (throw (Exception. log-message)))
-      (try
-        (send-mail! message body)
-        (create-email-event email-id true email-event)
-        (catch Exception e
-          (log/info e (format "Failed to send message: %s" (.getMessage e)))
-          (create-email-event email-id false email-event)
-          (throw e))))))
+(defn- send-saved-email! [email-id {:keys [body] :as email}]
+  (try
+    (when-not (valid-message? email)
+      (throw (ex-info "Email not valid" {:email-id email-id})))
+    (send-mail! email body)
+    (create-email-event email-id true email)
+    (catch Exception e
+      (create-email-event email-id false email)
+      (throw e))))
 
-(defn- get-messages-that-failed-to-send []
-  (query "SELECT * FROM (
-            SELECT DISTINCT ON (e.id)
-              e.id AS email_id,
-              e.formatted,
-              e.from_address as from,
-              e.sender,
-              e.to_address as to,
-              e.bcc,
-              e.reply_to,
-              e.subject,
-              e.attachment_contents,
-              e.attachment_title,
-              e.attachment_description,
-              ee.email_type as email_type,
-              'fi' as lang,
-              ee.success,
-              e.created_at as first_created_at,
-              e.created_at + interval '1 hour' < now() as over_hour_old
-            FROM email e
-            JOIN email_event ee ON e.id = ee.email_id
-            ORDER BY e.id, ee.created_at DESC
-          ) AS r
-          WHERE r.success = false" []))
+(defn- with-attachment [{:keys [attachment-title attachment-description attachment-contents] :as msg}]
+  (cond-> msg
+    attachment-contents (assoc :attachment {:title       attachment-title
+                                            :description attachment-description
+                                            :contents    attachment-contents})))
+
+;; The two minutes leave time for the normal send, so that the same email isn't sent twice.
+;; After a failed attempt, the email must wait until it is twice as old as it was at the attempt.
+(defn- get-unsent-messages []
+  (map with-attachment
+       (query "SELECT
+                 e.id AS email_id,
+                 e.formatted AS body,
+                 e.from_address AS from,
+                 e.sender,
+                 e.to_address AS to,
+                 e.bcc,
+                 e.cc,
+                 e.reply_to,
+                 e.subject,
+                 e.attachment_contents,
+                 e.attachment_title,
+                 e.attachment_description,
+                 e.email_type,
+                 e.avustushaku_id,
+                 e.hakemus_id,
+                 e.muutoshakemus_id,
+                 'fi' AS lang,
+                 e.created_at AS first_created_at,
+                 e.created_at + interval '1 hour' < now() AS over_hour_old
+               FROM virkailija.email e
+               WHERE e.email_type IS NOT NULL
+                 AND e.created_at < now() - interval '2 minutes'
+                 AND e.created_at > now() - interval '14 days'
+                 AND NOT EXISTS (
+                   SELECT 1 FROM virkailija.email_event ee
+                   WHERE ee.email_id = e.id
+                     AND (ee.success OR now() - ee.created_at < ee.created_at - e.created_at)
+                 )
+               ORDER BY e.id" [])))
 
 (defn retry-sending-failed-emails []
-  (log/info "Looking for email messages that failed to be sent")
-  (let [messages (get-messages-that-failed-to-send)]
-    (log/info "Found" (count messages) "email messages that failed to be sent")
+  (log/info "Looking for email messages that have not been sent")
+  (let [messages (get-unsent-messages)]
+    (log/info "Found" (count messages) "email messages that have not been sent")
     (doseq [msg messages]
-      (let [body (:formatted msg)
-            email-id (:email-id msg)
+      (let [email-id (:email-id msg)
             over-hour-old (:over-hour-old msg)
             first-created-at (:first-created-at msg)]
         (try
-          (try-send-msg msg body email-id)
+          (send-saved-email! email-id msg)
           (catch Exception e
             (if over-hour-old
               ;; fluentbit sends an alarm to pagerduty from error level logs
@@ -291,38 +286,26 @@
     :reply-to reply-to
     :attachment attachment}))
 
-(defn insert-email! [email from sender]
-  (let [{:keys [to subject cc bcc body reply-to attachment]} email]
+(defn insert-email! [email from sender avustushaku-id hakemus-id muutoshakemus-id]
+  (let [{:keys [to subject cc bcc body reply-to attachment email-type]} email]
     (query
      "INSERT INTO virkailija.email
       (formatted, from_address, sender, to_address, subject, -- NOT NULL columns
-       bcc, cc, reply_to, attachment_contents, attachment_title, attachment_description) -- nullable columns
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       bcc, cc, reply_to, attachment_contents, attachment_title, attachment_description, -- nullable columns
+       email_type, avustushaku_id, hakemus_id, muutoshakemus_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::virkailija.email_type, ?, ?, ?)
       RETURNING id"
      [body from sender to subject
-      bcc cc reply-to (:contents attachment) (:title attachment) (:description attachment)])))
-
-(defn- send-email-once! [email from sender email-id avustushaku-id hakemus-id muutoshakemus-id]
-  (let [email-type (:email-type email)
-        email-event {:email-type email-type
-                     :muutoshakemus-id muutoshakemus-id
-                     :hakemus-id hakemus-id
-                     :avustushaku-id avustushaku-id}]
-    (try
-      (send-mail! (merge email {:from from
-                                :sender sender})
-                  (:body email))
-      (create-email-event email-id true email-event)
-      (catch Exception e
-        (log/warn e "Failed to send email")
-        (create-email-event email-id false email-event)))))
+      bcc cc reply-to (:contents attachment) (:title attachment) (:description attachment)
+      (name email-type) avustushaku-id hakemus-id muutoshakemus-id])))
 
 (defn try-send-email!
   "Tries to send email asynchronously. Sending is retried later if unsuccessful.
    Throws on validation error or if email cannot be inserted to db.
 
    Options:
-   - :hakemus-id, :avustushaku-id, :muutoshakemus-id - for tracking/logging
+   - :hakemus-id, :avustushaku-id, :muutoshakemus-id - what the email is about, saved with it.
+     A hakemus needs its avustushaku, and a muutoshakemus needs its hakemus
    - :from - override sender address
    - :business-id - Y-tunnus; when provided, fetches current organization email
      from organisaatiopalvelu and adds it to recipients (deduplicated)
@@ -337,7 +320,15 @@
       (let [lang (:lang email)
             from (or from (-> smtp-config :from lang))
             sender (-> smtp-config :sender)
-            {email-id :id} (insert-email! email from sender)]
-        (go (send-email-once! email from sender email-id avustushaku-id hakemus-id muutoshakemus-id))
+            {email-id :id} (insert-email! email from sender avustushaku-id hakemus-id muutoshakemus-id)]
+        (go (try
+              (send-saved-email! email-id (assoc email
+                                                 :from from
+                                                 :sender sender
+                                                 :avustushaku-id avustushaku-id
+                                                 :hakemus-id hakemus-id
+                                                 :muutoshakemus-id muutoshakemus-id))
+              (catch Exception e
+                (log/warn e "Failed to send email:" email-id))))
         email-id)
       (throw (ex-info "Email not valid" (s/explain-data :email/message email))))))
