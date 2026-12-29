@@ -2,7 +2,9 @@
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [oph.common.job-lock :as job-lock]
             [oph.soresu.common.db :as db]
+            [oph.va.hakija.db.migrations :as hakija-migrations]
             [oph.va.virkailija.application-data :as application-data]
+            [oph.va.virkailija.db.migrations :as virkailija-migrations]
             [oph.va.virkailija.grant-data :as grant-data]
             [oph.va.virkailija.payment-batches-data :as payment-batches-data]
             [oph.va.virkailija.payments-data :as payments-data]))
@@ -16,6 +18,8 @@
 
 (use-fixtures :once (fn [run-tests]
                       (try
+                        (hakija-migrations/migrate "db/migration/hakija" "oph/va/hakija/db/migrations")
+                        (virkailija-migrations/migrate "db/migration/virkailija" "oph/va/virkailija/db/migrations")
                         (run-tests)
                         (finally (db/close-datasource!)))))
 
