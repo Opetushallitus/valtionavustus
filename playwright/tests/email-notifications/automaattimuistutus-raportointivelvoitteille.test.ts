@@ -103,19 +103,10 @@ cutoffMuistutusTest(
     })
     await test.step('uusi velvoite saa muistutuksen, mutta jo muistutettu ei saa toista', async () => {
       await haunTiedotPage.setAvustushakuInDraftState()
-      await Promise.all([
-        page.waitForResponse((resp) => {
-          return (
-            resp.url().includes('/raportointivelvoite') &&
-            resp.request().method() === 'PUT' &&
-            resp.ok()
-          )
-        }),
-        hakujenHallintaPage.fillRaportointivelvoite(
-          { raportointilaji: 'Avustuspäätökset', maaraaika: deadline, ashaTunnus: 'ASHA-4' },
-          3
-        ),
-      ])
+      await hakujenHallintaPage.fillRaportointivelvoite(
+        { raportointilaji: 'Avustuspäätökset', maaraaika: deadline, ashaTunnus: 'ASHA-4' },
+        3
+      )
       await hakujenHallintaPage.waitForSave()
       await haunTiedotPage.publishAvustushaku()
       await sendLahetaRaporttienMuistutusviestit(page)

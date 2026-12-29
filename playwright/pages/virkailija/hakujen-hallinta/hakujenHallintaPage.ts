@@ -326,16 +326,17 @@ export class HakujenHallintaPage {
   async fillRaportointivelvoite(velvoite: Raportointivelvoite, raporttiIndex: number) {
     await this.selectRaportointilaji(raporttiIndex, velvoite.raportointilaji)
     await this.page.fill(`[name="maaraaika-${raporttiIndex}"]`, velvoite.maaraaika)
-    await this.page.fill(`[id="asha-tunnus-${raporttiIndex}"]`, velvoite.ashaTunnus)
     if (velvoite.lisatiedot) {
-      await this.page.fill(`[id="lisatiedot-${raporttiIndex}"]`, velvoite.lisatiedot!)
+      await this.page.getByTestId(`lisatiedot-${raporttiIndex}`).fill(velvoite.lisatiedot)
     }
+    // Fill ASHA last so autosave includes lisätiedot. The next row appears after the list refreshes.
+    await this.page.getByTestId(`asha-tunnus-${raporttiIndex}`).fill(velvoite.ashaTunnus)
+    await expect(this.page.getByTestId(`asha-tunnus-${raporttiIndex + 1}`)).toBeVisible()
   }
 
   async fillRaportointiVelvoitteet(raportointivelvoitteet: Raportointivelvoite[]) {
     for (let i = 0; i < raportointivelvoitteet.length; i++) {
       await this.fillRaportointivelvoite(raportointivelvoitteet[i], i)
-      await this.page.click(`[id="new-raportointivelvoite-${i}"]`)
     }
   }
 
