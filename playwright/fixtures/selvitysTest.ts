@@ -111,16 +111,19 @@ export const selvitysTest = muutoshakemusTest.extend<SelvitysFixtures>({
   loppuselvityspyyntöSent: async ({ page, avustushakuID, acceptedHakemus }, use) => {
     expectToBeDefined(acceptedHakemus)
     const hakujenHallintaPage = new HakujenHallintaPage(page)
-    await hakujenHallintaPage.navigateToLoppuselvitys(avustushakuID)
+    const tapahtumalokiUrl = `${VIRKAILIJA_URL}/api/avustushaku/${avustushakuID}/tapahtumaloki/loppuselvitys-notification`
+    const [initialTapahtumaloki] = await Promise.all([
+      page.waitForResponse(tapahtumalokiUrl),
+      hakujenHallintaPage.navigateToLoppuselvitys(avustushakuID),
+    ])
+    await initialTapahtumaloki.finished()
     const notSentIndicator = page.getByTestId('selvityspyynto-not-sent')
     await expect(notSentIndicator).toBeVisible()
     await Promise.all([
       page.waitForResponse(
         `${VIRKAILIJA_URL}/api/avustushaku/${avustushakuID}/selvitys/loppuselvitys/send-notification`
       ),
-      page.waitForResponse(
-        new RegExp(`/api/avustushaku/${avustushakuID}/tapahtumaloki/loppuselvitys-notification$`)
-      ),
+      page.waitForResponse(tapahtumalokiUrl),
       page.getByTestId('send-loppuselvitys').click(),
     ])
     const tapahtumaloki = page.locator('div.tapahtumaloki')
