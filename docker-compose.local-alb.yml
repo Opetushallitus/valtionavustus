@@ -1,0 +1,20 @@
+services:
+  alb:
+    image: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./deploy-scripts/floci-alb.yml:/floci-alb.yml:ro
+    configs:
+      - source: create-alb
+        target: /etc/floci/init/ready.d/create-alb.sh
+
+configs:
+  create-alb:
+    content: >-
+      curl -sS --fail-with-body
+      --data 'Action=CreateStack&Version=2010-05-15&StackName=local'
+      --data 'Parameters.member.1.ParameterKey=LocalDevelopment&Parameters.member.1.ParameterValue=true'
+      --data-urlencode TemplateBody@/floci-alb.yml
+      http://localhost:4566/

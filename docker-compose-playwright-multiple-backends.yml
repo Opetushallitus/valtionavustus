@@ -33,7 +33,7 @@ services:
       va-2:
         condition: service_healthy
     volumes:
-      - ./deploy-scripts/playwright-alb.yml:/playwright-alb.yml:ro
+      - ./deploy-scripts/floci-alb.yml:/floci-alb.yml:ro
     configs:
       - source: create-alb
         target: /etc/floci/init/ready.d/create-alb.sh
@@ -80,5 +80,5 @@ configs:
     content: >-
       curl -sS --fail-with-body
       --data 'Action=CreateStack&Version=2010-05-15&StackName=playwright'
-      --data-urlencode TemplateBody@/playwright-alb.yml
+      --data-urlencode TemplateBody@/floci-alb.yml
       http://localhost:4566/
