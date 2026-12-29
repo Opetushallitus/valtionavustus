@@ -142,6 +142,7 @@ const test = defaultValues.extend<VarayhteyshenkiloFixtures>({
         .fill('Palkat')
       await hakijaAvustusHakuPage.page.locator('[id="personnel-costs-row\\.amount"]').fill('1000')
       await hakijaAvustusHakuPage.page.locator('#self-financing-amount').fill('500')
+      await hakijaAvustusHakuPage.waitForEditSaved()
     })
     await test.step('form validates correctly that its required', async () => {
       await hakijaAvustusHakuPage.page.reload()

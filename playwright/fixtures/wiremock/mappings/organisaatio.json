@@ -1,0 +1,153 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/2050864-5"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "2050864-5",
+          "nimi": { "fi": "Akaan kaupunki" },
+          "yhteystiedot": [
+            { "kieli": "kieli_fi#1", "email": "hakija-1424884@oph.fi" },
+            {
+              "kieli": "kieli_fi#1",
+              "osoiteTyyppi": "posti",
+              "osoite": "PL 34",
+              "postinumeroUri": "posti_37801",
+              "postitoimipaikka": "AKAA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/0209602-6"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "0209602-6",
+          "nimi": { "fi": "Vaasan kaupunki", "sv": "Vasa stad" },
+          "yhteystiedot": [
+            { "kieli": "kieli_fi#1", "email": "hakija-8248263@oph.fi" },
+            {
+              "kieli": "kieli_fi#1",
+              "osoiteTyyppi": "posti",
+              "osoite": "Kilontie 19",
+              "postinumeroUri": "posti_65101",
+              "postitoimipaikka": "VAASA"
+            },
+            {
+              "kieli": "kieli_sv#1",
+              "osoiteTyyppi": "posti",
+              "osoite": "Kilontie 19",
+              "postinumeroUri": "posti_65101",
+              "postitoimipaikka": "VASA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/0101263-6"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "0101263-6",
+          "nimi": { "fi": "Espoon kaupunki" },
+          "yhteystiedot": [
+            { "kieli": "kieli_fi#1", "email": "espoo@example.com" },
+            {
+              "kieli": "kieli_fi#1",
+              "osoiteTyyppi": "posti",
+              "osoite": "PL 1",
+              "postinumeroUri": "posti_02100",
+              "postitoimipaikka": "ESPOO"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/0124610-9"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "0124610-9",
+          "nimi": { "fi": "Vantaan kaupunki" },
+          "yhteystiedot": [
+            { "kieli": "kieli_fi#1", "email": "vantaa@example.com" },
+            {
+              "kieli": "kieli_fi#1",
+              "osoiteTyyppi": "posti",
+              "osoite": "PL 1",
+              "postinumeroUri": "posti_01300",
+              "postitoimipaikka": "VANTAA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/0211675-2"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "0211675-2",
+          "nimi": { "fi": "Suomen Valtio/Alv" },
+          "yhteystiedot": [{ "kieli": "kieli_fi#1", "email": "valtio@example.com" }]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/0187690-1"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "0187690-1",
+          "nimi": { "fi": "Testiyhdistys ry" },
+          "yhteystiedot": [{ "kieli": "kieli_fi#1", "email": "yhdistys@example.com" }]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/organisaatio-service/rest/organisaatio/2447229-9"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "ytunnus": "2447229-9",
+          "nimi": { "fi": "Reaktor Group Oy" },
+          "yhteystiedot": [{ "kieli": "kieli_fi#1", "email": "hakija-2234263@oph.fi" }]
+        }
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/organisaatio-service/rest/organisaatio/[0-9]{7}-[0-9]"
+      },
+      "response": { "status": 404 }
+    }
+  ]
+}

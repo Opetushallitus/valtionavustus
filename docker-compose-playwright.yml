@@ -1,4 +1,8 @@
 name: valtionavustus-playwright
+networks:
+  default:
+    internal: true
+
 services:
   va:
     environment:

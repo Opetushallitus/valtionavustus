@@ -1,0 +1,4 @@
+{
+  "request": { "urlPathPattern": "/cas/.*" },
+  "response": { "proxyBaseUrl": "http://cas:8080" }
+}
