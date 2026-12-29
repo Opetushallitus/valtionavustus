@@ -5,8 +5,19 @@ import type { Username } from '../users'
 export const useCas = process.env.PLAYWRIGHT_CAS === 'true'
 export const opintopolkuUrl = 'http://api-mock:8080'
 
+export async function switchCasUser(context: BrowserContext, username: Username) {
+  // Keep the CAS return URL isolated from requests on the active page.
+  const loginContext = await context.browser()!.newContext()
+  try {
+    await login(loginContext, username)
+    const cookies = await loginContext.cookies()
+    await context.addCookies(cookies.filter(({ name }) => name === 'va' || name === 'TGC'))
+  } finally {
+    await loginContext.close()
+  }
+}
+
 export async function login(context: BrowserContext, username: Username) {
-  // A separate tab preserves the current URL when a test switches users.
   const page = await context.newPage()
   try {
     const userInfo = `${VIRKAILIJA_URL}/api/userinfo`
