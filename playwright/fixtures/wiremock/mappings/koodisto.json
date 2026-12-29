@@ -1,0 +1,133 @@
+{
+  "mappings": [
+    {
+      "request": { "method": "GET", "urlPath": "/koodisto-service/rest/codes" },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": [
+          {
+            "koodistos": [
+              {
+                "koodistoUri": "maakunta",
+                "latestKoodistoVersio": {
+                  "versio": 1,
+                  "metadata": [{ "kieli": "FI", "nimi": "Maakunta" }]
+                }
+              },
+              {
+                "koodistoUri": "kotikunnat",
+                "latestKoodistoVersio": {
+                  "versio": 1,
+                  "metadata": [{ "kieli": "FI", "nimi": "Kotikunnat" }]
+                }
+              },
+              {
+                "koodistoUri": "ammattiluokitus",
+                "latestKoodistoVersio": {
+                  "versio": 1,
+                  "metadata": [{ "kieli": "FI", "nimi": "ammattiluokitus" }]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/koodisto-service/rest/codeelement/codes/maakunta/1"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": [
+          {
+            "koodiArvo": "21",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Ahvenanmaa" },
+              { "kieli": "SV", "nimi": "Åland" }
+            ]
+          },
+          {
+            "koodiArvo": "09",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Etelä-Karjala" },
+              { "kieli": "SV", "nimi": "Södra Karelen" }
+            ]
+          },
+          {
+            "koodiArvo": "10",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Etelä-Savo" },
+              { "kieli": "SV", "nimi": "Södra Savolax" }
+            ]
+          },
+          {
+            "koodiArvo": "20",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Itä-Uusimaa" },
+              { "kieli": "SV", "nimi": "Östra Nyland" }
+            ]
+          },
+          {
+            "koodiArvo": "18",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Kainuu" },
+              { "kieli": "SV", "nimi": "Kajanaland" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/koodisto-service/rest/codeelement/codes/kotikunnat/1"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": [
+          {
+            "koodiArvo": "478",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Maarianhamina - Mariehamn" },
+              { "kieli": "SV", "nimi": "Mariehamn" }
+            ]
+          },
+          {
+            "koodiArvo": "765",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Sotkamo" },
+              { "kieli": "SV", "nimi": "Sotkamo" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPath": "/koodisto-service/rest/codeelement/codes/ammattiluokitus/1"
+      },
+      "response": {
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": [
+          {
+            "koodiArvo": "1",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Johtajat" },
+              { "kieli": "SV", "nimi": "Chefer" }
+            ]
+          },
+          {
+            "koodiArvo": "2",
+            "metadata": [
+              { "kieli": "FI", "nimi": "Erityisasiantuntijat" },
+              { "kieli": "SV", "nimi": "Specialister" }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

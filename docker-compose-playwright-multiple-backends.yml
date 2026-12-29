@@ -1,4 +1,8 @@
 name: valtionavustus-playwright
+networks:
+  default:
+    internal: true
+
 services:
   cas:
     image: apereo/cas:7.3.8.3@sha256:3ac05c10b4873470f33b345fda73957ecc8cb51a546a110b1ca30a9856f8eca9
@@ -71,8 +75,7 @@ configs:
   playwright-cas:
     content: |
       {:server {:without-authentication? false}
-       :opintopolku {:url "http://api-mock:8080"
-                     :cas-service-username "va-service"
+       :opintopolku {:cas-service-username "va-service"
                      :cas-service-password "test"}}
   create-alb:
     content: >-

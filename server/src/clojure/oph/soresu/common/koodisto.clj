@@ -5,10 +5,11 @@
             [org.httpkit.client :as http]
             [cheshire.core :as cheshire]
             [clojure.string :as str]
+            [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :as db]
             [oph.common.caller-id :as caller-id]))
 
-(def koodisto-base-url "https://virkailija.opintopolku.fi:443/koodisto-service/rest/")
+(def koodisto-base-url (get-in config [:koodisto :url]))
 (def all-koodisto-groups-path "codes")
 
 (def koodisto-version-path "codeelement/codes/")

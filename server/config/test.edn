@@ -25,7 +25,7 @@
           :session-timeout-in-s 28800
           :threads 16
           :virkailija-url "http://127.0.0.1:8081"}
- :opintopolku {:url "https://virkailija.testiopintopolku.fi"
+ :opintopolku {:url "http://api-mock:8080"
                :cas-login "/cas/login?service="
                :cas-logout "/cas/logout?service="
                :permission-request "/henkilo-ui/omattiedot"}
