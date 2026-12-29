@@ -15,7 +15,7 @@ readonly PLAYWRIGHT_NETWORK="valtionavustus-playwright_default"
 
 function clean {
   if [[ $? -ne 0 ]]; then
-    $compose logs --tail 80 va va-1 || true
+    $compose logs --tail 80 va va-1 va-2 || true
   fi
   $compose down
 }
