@@ -1,10 +1,13 @@
 # Local Floci template. Targets use Docker Compose DNS names.
 Parameters:
-  LocalDevelopment:
+  Backend:
     Type: String
-    Default: 'false'
+    Default: va
+  Profile:
+    Type: String
+    Default: single-backend
 Conditions:
-  SingleBackend: !Equals [!Ref LocalDevelopment, 'true']
+  MultipleBackends: !Equals [!Ref Profile, 'multiple-backends']
 Resources:
   Vpc:
     Type: AWS::EC2::VPC
@@ -37,9 +40,9 @@ Resources:
       VpcId: !Ref Vpc
       TargetType: ip
       Targets: !If
-        - SingleBackend
-        - [{ Id: va, AvailabilityZone: all }]
-        - [{ Id: va-1, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - MultipleBackends
+        - [{ Id: !Ref Backend, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - [{ Id: !Ref Backend, AvailabilityZone: all }]
       Protocol: HTTP
       Port: 8080
       HealthCheckPath: /api/healthcheck
@@ -63,9 +66,9 @@ Resources:
       VpcId: !Ref Vpc
       TargetType: ip
       Targets: !If
-        - SingleBackend
-        - [{ Id: va, AvailabilityZone: all }]
-        - [{ Id: va-1, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - MultipleBackends
+        - [{ Id: !Ref Backend, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - [{ Id: !Ref Backend, AvailabilityZone: all }]
       Protocol: HTTP
       Port: 8081
       HealthCheckPath: /api/healthcheck
