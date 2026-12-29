@@ -7,7 +7,6 @@
                                                :url                     {:fi "http://va:8080/"
                                                                          :sv "http://va:8080/"}
 
-                                               :without-authentication? true
                                                :require-https?          false
                                                :virkailija-url          "http://va:8081"
                                                :payment-service-sftp    {:enabled?         true
@@ -20,6 +19,8 @@
                                                                          :username         "demo"
                                                                          :password         "pass"}
                                                }
+ :opintopolku                                 {:cas-service-username "va-service"
+                                               :cas-service-password "test"}
  :api                                         {:restricted-routes? false}
  :db                                          {:database-name     "va-dev"
                                                :server-name       "va-postgres"
