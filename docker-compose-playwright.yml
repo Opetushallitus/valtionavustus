@@ -11,6 +11,7 @@ services:
       JVM_MEM_OPTS: '-Xms128m -Xmx512m'
       CAS_SERVER_NAME: http://api-mock:8080
       CAS_SERVER_PREFIX: http://api-mock:8080/cas
+      CAS_VIEW_TEMPLATE_PREFIXES: file:/etc/cas/templates/
     command:
       - --cas.tgc.secure=false
       - --cas.tgc.same-site-policy=Lax
@@ -21,6 +22,9 @@ services:
       - --cas.service-registry.json.location=file:/etc/cas/services
     volumes:
       - ./playwright/fixtures/cas/services:/etc/cas/services:ro
+      - ./playwright/fixtures/cas/templates:/etc/cas/templates:ro
+      - ./playwright/fixtures/cas/static:/etc/cas/static:ro
+      - ./server/resources/public/img/logo-240x68@2x.png:/etc/cas/public/images/oph.png:ro
 
   # Keep Playwright's URLs stable as backends are added.
   va: !override
