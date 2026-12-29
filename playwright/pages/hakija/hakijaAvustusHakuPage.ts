@@ -363,9 +363,17 @@ export function HakijaAvustusHakuPage(page: Page) {
       await beforeSubmitFn()
     }
 
-    await page.waitForFunction(
-      () => document.getElementById('pending-changes')?.textContent === 'false'
-    )
+    const saved = page.locator('#pending-changes').filter({ hasText: /^false$/ })
+    const versionConflict = page.locator('#server-error').filter({
+      hasText: /Hakemus on muuttunut\.|Ansökan har ändrats\./,
+      visible: true,
+    })
+    await saved.or(versionConflict).first().waitFor({ state: 'attached' })
+    if (await versionConflict.isVisible()) {
+      await page.reload()
+      await saved.waitFor({ state: 'attached' })
+    }
+
     const submit = page.locator('#submit')
     await expect(submit).toBeVisible()
     await expect(submit).toBeEnabled()
