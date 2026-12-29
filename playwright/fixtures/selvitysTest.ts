@@ -1,5 +1,5 @@
 import { muutoshakemusTest } from './muutoshakemusTest'
-import { expectToBeDefined } from '../utils/util'
+import { expectQueryParameter, expectToBeDefined } from '../utils/util'
 import { dummyPdfPath, VIRKAILIJA_URL } from '../utils/constants'
 import { navigate } from '../utils/navigate'
 import { HakijaSelvitysPage } from '../pages/hakija/hakijaSelvitysPage'
@@ -172,17 +172,21 @@ export const selvitysTest = muutoshakemusTest.extend<SelvitysFixtures>({
     await hakijaSelvitysPage.goodPracticesRadioButtons.no.click()
     await hakijaSelvitysPage.textArea(4).fill('Lisätietoja')
 
+    await waitForPendingChangesSaved(page)
     await hakijaSelvitysPage.firstAttachment.setInputFiles(dummyPdfPath)
+    await expect(page.getByRole('link', { name: 'dummy.pdf' })).toBeVisible()
+    await waitForPendingChangesSaved(page)
 
     const lang = answers.lang || 'fi'
     const submitButtonText = lang === 'fi' ? 'Lähetä käsiteltäväksi' : 'Sänd för behandling'
     const submittedText = lang === 'fi' ? 'Loppuselvitys lähetetty' : 'Slutredovisning sänd'
     await expect(hakijaSelvitysPage.submitButton).toHaveText(submitButtonText)
-    await waitForPendingChangesSaved(page)
+    const userKey = await expectQueryParameter(page, 'loppuselvitys')
+    const loppuselvitysPath = `/api/avustushaku/${avustushakuID}/selvitys/loppuselvitys/${userKey}`
     const [submitResponse] = await Promise.all([
       page.waitForResponse(
         (resp) =>
-          resp.url().includes(`/api/avustushaku/${avustushakuID}/selvitys/loppuselvitys/`) &&
+          resp.url().includes(`${loppuselvitysPath}/`) &&
           resp.url().includes('/submit') &&
           resp.request().method() === 'POST',
         { timeout: 30_000 }

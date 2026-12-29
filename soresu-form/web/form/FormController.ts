@@ -27,6 +27,7 @@ export const events = {
   attachmentUploadCompleted: 'attachmentUploadCompleted',
   startAttachmentRemoval: 'startAttachmentRemoval',
   attachmentRemovalCompleted: 'attachmentRemovalCompleted',
+  attachmentChangeFinished: 'attachmentChangeFinished',
   refuseApplication: 'refuseApplication',
   onApplicationRefused: 'onApplicationRefused',
   onModifyApplicationContacts: 'onModifyApplicationContacts',
@@ -81,7 +82,8 @@ export default class FormController<T extends BaseStateLoopState<T>> {
   }
 
   hasPendingChanges(state: T) {
-    return state.saveStatus.changes || state.saveStatus.saveInProgress
+    const { changes, saveInProgress, pendingAttachmentChanges } = state.saveStatus
+    return changes || saveInProgress || pendingAttachmentChanges > 0
   }
 
   componentOnChangeListener(field: Field, newValue: any) {

@@ -175,7 +175,6 @@ export class AttachmentDisplayPropertyMapper {
         required: props.field.required,
         hasError: !_.isEmpty(props.validationErrors),
         attachment: props.attachment,
-        attachmentUploadsInProgress: props.attachmentUploadsInProgress,
         downloadUrl: downloadUrl,
       },
       commonProps

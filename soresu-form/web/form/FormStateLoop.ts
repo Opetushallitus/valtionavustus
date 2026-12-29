@@ -154,7 +154,7 @@ export function initializeStateLoop<T extends BaseStateLoopState<T>>(
       values: initialValuesP,
       savedObject: savedObjectP,
       attachments: existingAttachmentsP,
-      attachmentUploadsInProgress: {},
+      pendingAttachmentChanges: 0,
     },
     configuration: {
       form: formP,
@@ -208,6 +208,10 @@ export function initializeStateLoop<T extends BaseStateLoopState<T>>(
     [
       dispatcher.stream(events.attachmentRemovalCompleted),
       stateTransitions.onAttachmentRemovalCompleted,
+    ],
+    [
+      dispatcher.stream(events.attachmentChangeFinished),
+      stateTransitions.onAttachmentChangeFinished,
     ],
     [dispatcher.stream(events.refuseApplication), stateTransitions.onRefuseApplication],
     [

@@ -103,7 +103,7 @@ export default class FormStateTransitions {
       'onAttachmentUploadCompleted',
       'onAttachmentRemovalCompleted',
       'pushSaveCompletedEvent',
-      'refreshStateFromServer',
+      'onAttachmentChangeFinished',
       'onRefuseApplication',
       'onApplyServerHakemus'
     )
@@ -190,7 +190,7 @@ export default class FormStateTransitions {
       if (files.length > 1) {
         console.log('Warning: Only uploading first of ', files)
       }
-      state.saveStatus.attachmentUploadsInProgress[field.id] = true
+      state.saveStatus.pendingAttachmentChanges++
       HttpUtil.putFile(url, attachment)
         .then(function (response) {
           console.log('Uploaded file to server. Response=', JSON.stringify(response))
@@ -198,6 +198,7 @@ export default class FormStateTransitions {
           return null
         })
         .catch(function (error) {
+          dispatcher.push(events.attachmentChangeFinished, {})
           if (
             error.response &&
             error.response.status === 400 &&
@@ -258,18 +259,37 @@ export default class FormStateTransitions {
     FormStateTransitions.updateFieldValueInState(fieldId, placeHolderValue, state)
     LocalStorage.save(formOperations.createUiStateIdentifier, state)
 
-    state.saveStatus.attachmentUploadsInProgress[fieldId] = false
-    this.refreshStateFromServer(this, state)
+    this.refreshStateFromServer(state)
     return state
   }
 
-  refreshStateFromServer<T extends BaseStateLoopState<T>>(self: FormStateTransitions, state: T) {
+  onAttachmentChangeFinished<T extends BaseStateLoopState<T>>(state: T) {
+    state.saveStatus.pendingAttachmentChanges--
+    return state
+  }
+
+  async refreshStateFromServer<T extends BaseStateLoopState<T>>(state: T) {
     const query = queryString.parse(location.search)
     const urlContent = { parsedQuery: query, location: location }
     const formOperations = state.extensionApi.formOperations
-    HttpUtil.get(formOperations.urlCreator.loadEntityApiUrl(urlContent)).then((response) => {
-      self.pushSaveCompletedEvent(state, response, undefined)
-    })
+    try {
+      const response = await HttpUtil.get(formOperations.urlCreator.loadEntityApiUrl(urlContent))
+      // A concurrent autosave owns the current edits and may already have advanced the version.
+      const { saveInProgress, savedObject } = state.saveStatus
+      if (!saveInProgress && response.version >= (savedObject?.version ?? 0)) {
+        this.pushSaveCompletedEvent(state, response)
+      }
+    } catch (error) {
+      const { translations, lang } = state.configuration
+      FormStateTransitions.handleAttachmentSaveError(
+        'unexpected-save-error',
+        error,
+        translations,
+        lang
+      )
+    } finally {
+      this.dispatcher.push(this.events.attachmentChangeFinished, {})
+    }
   }
 
   onRemoveAttachment<T extends BaseStateLoopState<T>>(state: T, fieldOfFile: Field) {
@@ -280,7 +300,7 @@ export default class FormStateTransitions {
       const events = this.events
       const translations = state.configuration.translations
       const lang = state.configuration.lang
-      state.saveStatus.attachmentUploadsInProgress[fieldOfFile.id] = true
+      state.saveStatus.pendingAttachmentChanges++
       HttpUtil.delete(url)
         .then(function () {
           console.log('Deleted attachment: ' + fieldOfFile.id)
@@ -288,7 +308,8 @@ export default class FormStateTransitions {
           return null
         })
         .catch(function (error) {
-          if (error.response.status !== 404) {
+          dispatcher.push(events.attachmentChangeFinished, {})
+          if (error.response?.status !== 404) {
             FormStateTransitions.handleAttachmentSaveError(
               'attachment-remove-error',
               error,
@@ -309,9 +330,8 @@ export default class FormStateTransitions {
     const fieldId = fieldOfRemovedFile.id
     state.saveStatus.attachments[fieldId] = undefined
     FormStateTransitions.updateFieldValueInState(fieldId, '', state)
-    state.saveStatus.attachmentUploadsInProgress[fieldId] = false
     LocalStorage.save(formOperations.createUiStateIdentifier, state)
-    this.refreshStateFromServer(this, state)
+    this.refreshStateFromServer(state)
     return state
   }
 

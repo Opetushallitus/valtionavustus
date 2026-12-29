@@ -69,7 +69,7 @@ export interface InitialSaveStatus {
   values: Answers
   savedObject: SavedObject | null
   attachments: any | null
-  attachmentUploadsInProgress: Record<string, boolean>
+  pendingAttachmentChanges: number
 }
 
 interface InitialConfiguration {
@@ -127,7 +127,7 @@ export interface InitialStateTemplate<T extends BaseStateLoopState<T>> {
     values: Property<{} | Answers | undefined>
     savedObject: EventStream<SavedObject | null>
     attachments: EventStream<any>
-    attachmentUploadsInProgress: {}
+    pendingAttachmentChanges: 0
     hakemusId?: string
   }
   configuration: {
