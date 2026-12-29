@@ -417,9 +417,7 @@ test('fixed multiplier field works', async ({
     answers.contactPersonEmail
   )
   await hakijaAvustusHakuPage.page.goto(hakemusUrl)
-  await hakijaAvustusHakuPage.fillApplication(answers, TEST_Y_TUNNUS)
-
-  answers.projectName = undefined
+  await hakijaAvustusHakuPage.fillApplication({ ...answers, projectName: undefined }, TEST_Y_TUNNUS)
 
   const firstRow = getMoneyLocators(hakijaAvustusHakuPage.page, 'personnel-costs-row')
   const secondRow = getMoneyLocators(hakijaAvustusHakuPage.page, 'material-costs-row')

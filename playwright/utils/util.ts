@@ -2,7 +2,7 @@ import moment from 'moment'
 import { expect, Page } from '@playwright/test'
 
 import { VIRKAILIJA_URL } from './constants'
-import { login, useCas } from '../fixtures/cas/session'
+import { switchCasUser, useCas } from '../fixtures/cas/session'
 import type { Username } from '../fixtures/users'
 
 export async function waitForNewTab(currentPage: Page): Promise<Page> {
@@ -21,8 +21,7 @@ export async function expectQueryParameter(page: Page, paramName: string): Promi
 
 export async function switchUserIdentityTo(page: Page, identity: Username): Promise<void> {
   if (useCas) {
-    await page.context().clearCookies({ name: /^(va|TGC)$/ })
-    await login(page.context(), identity)
+    await switchCasUser(page.context(), identity)
   } else {
     await page.request.post(`${VIRKAILIJA_URL}/api/test/set-fake-identity/${identity}`, {
       failOnStatusCode: true,
