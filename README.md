@@ -124,8 +124,9 @@ Molemmissa tapauksissa Floci välittää pyynnöt osoitteista `va:8080` ja `va:8
 
 Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
 (`127.0.0.1:8080`) ja virkailijan (`127.0.0.1:8081`) pyynnöt samalle
-`va`-palvelimelle. Tämä koskee myös komentoa `task start -- --uberjar`.
-Kehitystilassa nREPL-yhteys porttiin 7999 menee suoraan palvelimelle.
+palvelimelle. `task start` käynnistää palvelun `va` ja avaa nREPL-portin
+7999. `task start -- --uberjar` käynnistää palvelun `va-uberjar`, jonka
+verkkonimi on myös `va`. Sulje edellinen istunto ennen käynnistystavan vaihtoa.
 
 ### Paikalliset asetukset
 

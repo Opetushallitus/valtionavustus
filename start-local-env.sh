@@ -15,28 +15,37 @@ if [[ "${1:-}" == "-h" ]] || [[ "${1:-}" == "--help" ]]; then
 fi
 
 export REVISION=${revision}
-compose="docker compose -f docker-compose.yml"
-mkdir -p tmp
-echo "${revision}" > "${repo}/tmp/version.txt"
+readonly local_compose="docker compose -f docker-compose.yml -f docker-compose.local-dev.yml"
+readonly all_modes="$local_compose --profile uberjar"
 
-# Check if --uberjar flag is passed
 if [[ "${1:-}" == "--uberjar" ]]; then
   echo "Starting with uberjar (production build)..."
-  compose="$compose -f docker-compose.local-dev-uberjar.yml"
+  readonly compose="$all_modes"
+  readonly backend=va-uberjar other_backend=va
 else
   echo "Starting with lein (hot-reload enabled)..."
-  compose="$compose -f docker-compose.local-dev.yml"
+  readonly compose="$local_compose"
+  readonly backend=va other_backend=va-uberjar
 fi
-readonly compose
 
 function stop() {
-  $compose down --remove-orphans || true
+  # Include a stopped uberjar container left by an interrupted session.
+  $all_modes down --remove-orphans || true
 }
-trap stop EXIT
 
 function init {
   require_command tmux
   require_docker
+
+  # Both modes answer to the same name on the load balancer's network.
+  local running
+  running=$($all_modes ps --quiet "$other_backend")
+  if [[ -n "$running" ]]; then
+    fatal "$other_backend is running. Close the other local session before starting $backend.
+If the session was interrupted, run: $all_modes stop $other_backend"
+  fi
+  mkdir -p "$repo/tmp"
+  echo "${revision}" > "$repo/tmp/version.txt"
 }
 
 function rename_panes_to_match_the_script_they_run {
@@ -50,8 +59,9 @@ function rename_panes_to_match_the_script_they_run {
 }
 
 init
+trap stop EXIT
 
-$compose create --build -- va db fakesmtp maksatuspalvelu api-mock
+$compose create --build -- "$backend" db fakesmtp maksatuspalvelu api-mock
 
 session="valtionavustus"
 
@@ -77,7 +87,7 @@ tmux select-pane -t 2
 tmux send-keys "$repo/scripts/run_frontend.sh" C-m
 
 tmux select-pane -t 3
-tmux send-keys "NODE_VERSION=${NODE_VERSION} REVISION=${REVISION}  $up_cmd va" C-m
+tmux send-keys "NODE_VERSION=${NODE_VERSION} REVISION=${REVISION} $up_cmd $backend" C-m
 
 tmux select-pane -t 4
 tmux send-keys "$up_cmd fakesmtp" C-m

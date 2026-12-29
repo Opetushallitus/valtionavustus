@@ -1,5 +1,9 @@
 name: valtionavustus
 
+x-logging: &logging
+  options:
+    mode: 'non-blocking'
+
 services:
   va:
     extends:
@@ -36,9 +40,7 @@ services:
     pull_policy: missing
     volumes:
       - /dev/urandom:/dev/random
-    logging:
-      options:
-        mode: 'non-blocking'
+    logging: *logging
 
   db:
     image: postgres:18.4@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636
@@ -58,19 +60,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    logging:
-      options:
-        mode: 'non-blocking'
-
+    logging: *logging
 
   fakesmtp:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     hostname: fakesmtp
     environment:
       MP_SMTP_BIND_ADDR: '0.0.0.0:25'
-    logging:
-      options:
-        mode: 'non-blocking'
+    logging: *logging
 
   api-mock:
     image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
@@ -86,9 +83,7 @@ services:
       - "--global-response-templating"
     volumes:
       - ./playwright/fixtures/wiremock:/home/wiremock
-    logging:
-      options:
-        mode: 'non-blocking'
+    logging: *logging
 
   maksatuspalvelu:
     image: atmoz/sftp@sha256:0960390462a4441dbb63698d7c185b76a41ffcee7b78ff4adf275f3e66f9c475
@@ -102,6 +97,4 @@ services:
       test: ["CMD", "bash", "-c", "</dev/tcp/localhost/22"]
       start_period: 10s
       start_interval: 1s
-    logging:
-      options:
-        mode: 'non-blocking'
+    logging: *logging
