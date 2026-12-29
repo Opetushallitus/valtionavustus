@@ -1,7 +1,6 @@
+# An internal network breaks päätös screenshots by blocking Open Sans and Montserrat
+# from Google Fonts and normalize.css from Cloudflare's CDN.
 name: valtionavustus-playwright
-networks:
-  default:
-    internal: true
 
 services:
   cas:
