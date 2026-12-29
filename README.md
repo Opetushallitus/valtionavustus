@@ -88,6 +88,12 @@ argumentit kirjoitetaan `--`:n jälkeen (esim. `task start -- --uberjar`), ja
 `task --summary <task>` näyttää, mitä argumentteja komento ottaa. Repositoryn
 `lein`-skripti takaa lukitun Leiningen-version.
 
+Käynnistä ympäristö komennolla `task start-local-env` (lyhyemmin `task start`).
+Kun palvelut ovat käynnissä, aja toisessa terminaalissa `task open-local-env`.
+Se avaa oletusselaimeen hakijan sivun (avustushaku 1), virkailijan etusivun,
+Mailpitin sekä WireMockin hallintarajapinnan. macOS:ssä voit
+valita selaimen esimerkiksi komennolla `BROWSER="Google Chrome" task open-local-env`.
+
 Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
 (`127.0.0.1:8080`) ja virkailijan (`127.0.0.1:8081`) pyynnöt samalle
 `va`-palvelimelle. Tämä koskee myös komentoa `task start -- --uberjar`.

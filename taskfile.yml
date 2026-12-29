@@ -17,6 +17,7 @@ version: "3"
 
 tasks:
   start:
+    aliases: [start-local-env]
     desc: Start the local dev environment in tmux (wraps start-local-env.sh)
     summary: |
       Start the local dev environment in tmux: db, webpack watch, backend, mocks.
@@ -30,6 +31,15 @@ tasks:
 
       Example: task start -- --uberjar
     cmd: ./start-local-env.sh {{.CLI_ARGS}}
+  open-local-env:
+    desc: Open local application and management pages (wraps open-local-env.sh)
+    summary: |
+      After task start-local-env, open hakija, the virkailija front page,
+      Mailpit and WireMock in the default browser. Takes no arguments.
+
+      To choose a browser on macOS, run BROWSER="Google Chrome" task open-local-env
+      or BROWSER=Firefox task open-local-env.
+    cmd: ./scripts/open-local-env.sh
   repl:
     desc: Connect a Clojure REPL to the running local server, needs a JDK (wraps repl-connect.sh)
     cmd: ./repl-connect.sh

@@ -22,7 +22,8 @@ Domain concepts and user roles are in `README.md` (Finnish).
 Run `task` to see all commands in workflow order, including `task setup:*`, which seeds data for manual testing. Pass arguments to the wrapped script after `--` (`task start -- --uberjar`); `task --summary <task>` lists the arguments a task takes.
 
 ```bash
-task start                       # full local env in tmux (db, webpack watch, backend, mocks)
+task start-local-env             # full local env in tmux (alias for task start)
+task open-local-env              # open local application and management pages in the browser
 task test                        # CDK + Clojure unit tests + Playwright E2E (needs `task start` running)
 npm run playwright:test          # Playwright only
 task lint:fix                    # TS/JS formatting (prettier)
