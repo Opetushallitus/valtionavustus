@@ -94,6 +94,27 @@ Se avaa oletusselaimeen hakijan sivun (avustushaku 1), virkailijan etusivun,
 Mailpitin sekä WireMockin hallintarajapinnan. macOS:ssä voit
 valita selaimen esimerkiksi komennolla `BROWSER="Google Chrome" task open-local-env`.
 
+### Virkailijan kirjautuminen paikallisesti
+
+Avaa [virkailijan etusivu](http://127.0.0.1:8081/) ja kirjaudu Dockerissa
+ajettavaan CAS-palveluun. Käytä osoitetta `127.0.0.1`, jotta selain lähettää
+istuntoevästeen myös CAS-palvelusta palatessa. Kaikkien paikallisten
+testikäyttäjien salasana on `test`.
+
+| Käyttäjätunnus | Rooli |
+| --- | --- |
+| `valtionavustus` | Playwrightin oletuskäyttäjä, pääkäyttäjä |
+| `paivipaakayttaja` | Pääkäyttäjä |
+| `viivivirkailija` | Virkailija |
+| `jotpakayttaja` | JOTPAn pääkäyttäjä |
+
+Molemmat käynnistystavat käyttävät samaa CAS-palvelua. WireMock välittää
+selaimen CAS-pyynnöt portista 42080 ja palauttaa Käyttöoikeuspalvelun ja
+Oppijanumerorekisterin testitiedot. Paikalliset Playwright-testit kirjautuvat
+automaattisesti. Kahden palvelimen istuntotestit ajetaan CI:ssä.
+
+### Paikalliset palvelut
+
 Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
 (`127.0.0.1:8080`) ja virkailijan (`127.0.0.1:8081`) pyynnöt samalle
 `va`-palvelimelle. Tämä koskee myös komentoa `task start -- --uberjar`.

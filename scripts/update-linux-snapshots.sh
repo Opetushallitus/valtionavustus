@@ -57,6 +57,7 @@ docker run --rm --network valtionavustus-playwright_default \
   --env TZ='Europe/Helsinki' \
   --env VIRKAILIJA_HOSTNAME=va \
   --env HAKIJA_HOSTNAME=va \
+  --env PLAYWRIGHT_CAS=false \
   --env HEADLESS=true \
   --entrypoint /usr/bin/npx \
   playwright-image \

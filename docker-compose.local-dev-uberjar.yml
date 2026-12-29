@@ -27,6 +27,13 @@ services:
       - '127.0.0.1:8025:8025'
 
   api-mock:
+    depends_on: [cas]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/cas/login"]
+      start_period: 90s
+      start_interval: 3s
+      interval: 30s
+      timeout: 5s
     ports:
       - '127.0.0.1:42080:8080'
 

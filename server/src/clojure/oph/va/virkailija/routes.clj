@@ -12,6 +12,7 @@
             [oph.soresu.common.db :refer [query execute!]]
             [oph.soresu.common.koodisto :as koodisto]
             [oph.soresu.common.routes :refer [return-html compojure-error-handler exception-handler]]
+            [oph.va.environment :as environment]
             [oph.va.hakija.api :as hakija-api]
             [oph.va.hakija.officer-edit-auth :as officer-edit-auth]
             [oph.va.routes :as va-routes]
@@ -53,11 +54,11 @@
 
 (def opintopolku-login-url
   (when-not *compile-files*
-    (str (-> config :opintopolku :url) (-> config :opintopolku :cas-login))))
+    (str (environment/opintopolku-browser-url) (-> config :opintopolku :cas-login))))
 
 (def opintopolku-logout-url
   (when-not *compile-files*
-    (str (-> config :opintopolku :url) (-> config :opintopolku :cas-logout))))
+    (str (environment/opintopolku-browser-url) (-> config :opintopolku :cas-logout))))
 
 (def virkailija-login-url
   (when-not *compile-files*

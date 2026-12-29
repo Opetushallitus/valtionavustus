@@ -75,6 +75,10 @@ const config: PlaywrightTestConfig<SmokeTestConfig> = {
     {
       name: 'Default',
       testDir: 'tests',
+      testIgnore:
+        process.env.PLAYWRIGHT_MULTIPLE_BACKENDS === 'true'
+          ? []
+          : ['**/virkailija-cas-session-replication-and-logout.test.ts'],
     },
   ],
   timeout: 90000,

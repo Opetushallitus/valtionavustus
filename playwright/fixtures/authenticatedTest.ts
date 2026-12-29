@@ -22,7 +22,7 @@ const browserTest = base.extend({
   },
 })
 
-// API-only tests need a browser for the CAS login only in CI.
+// API-only tests also need the browser's authenticated session when using CAS.
 export const test = useCas
   ? browserTest.extend({
       request: async ({ context }, use) => {

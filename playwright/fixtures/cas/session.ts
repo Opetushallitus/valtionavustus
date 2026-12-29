@@ -1,9 +1,9 @@
 import { BrowserContext, expect } from '@playwright/test'
-import { VIRKAILIJA_URL } from '../../utils/constants'
+import { API_MOCK_URL, VIRKAILIJA_URL } from '../../utils/constants'
 import type { Username } from '../users'
 
-export const useCas = process.env.PLAYWRIGHT_CAS === 'true'
-export const opintopolkuUrl = 'http://api-mock:8080'
+export const useCas = process.env.PLAYWRIGHT_CAS !== 'false'
+export const opintopolkuUrl = API_MOCK_URL
 
 export async function switchCasUser(context: BrowserContext, username: Username) {
   // Keep the CAS return URL isolated from requests on the active page.
