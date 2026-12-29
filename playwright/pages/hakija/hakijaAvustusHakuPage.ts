@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test'
 
 import { navigateHakija } from '../../utils/navigate'
-import { dummyExcelPath, TEST_Y_TUNNUS } from '../../utils/constants'
+import { dummyExcelPath, HAKIJA_URL, TEST_Y_TUNNUS } from '../../utils/constants'
 import { expectQueryParameter, expectToBeDefined } from '../../utils/util'
 import { getHakemusUrlFromEmail, pollUntilNewHakemusEmailArrives } from '../../utils/emails'
 import { Budget, fillBudget } from '../../utils/budget'
@@ -160,8 +160,13 @@ export function HakijaAvustusHakuPage(page: Page) {
 
   async function startApplication(avustushakuID: number, contactPersonEmail: string) {
     await expect(page.locator('#haku-not-open')).toBeHidden()
-    await locators.form.muutoshakuEnabledFields.primaryEmail.fill(contactPersonEmail)
-    await page.click('#submit')
+    const { primaryEmail } = locators.form.muutoshakuEnabledFields
+    await primaryEmail.fill(contactPersonEmail)
+    const [response] = await Promise.all([
+      page.waitForResponse(`${HAKIJA_URL}/api/avustushaku/${avustushakuID}/hakemus`),
+      primaryEmail.press('Enter'),
+    ])
+    expect(response.status()).toBe(200)
 
     const receivedEmail = await pollUntilNewHakemusEmailArrives(avustushakuID, contactPersonEmail)
     const hakemusUrl = getHakemusUrlFromEmail(receivedEmail[0])
