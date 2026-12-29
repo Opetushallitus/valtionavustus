@@ -1,0 +1,64 @@
+(ns oph.va.virkailija.payment-batches-data-test
+  (:require [clojure.test :refer [deftest is testing use-fixtures]]
+            [oph.common.job-lock :as job-lock]
+            [oph.soresu.common.db :as db]
+            [oph.va.virkailija.grant-data :as grant-data]
+            [oph.va.virkailija.payment-batches-data :as payment-batches-data]))
+
+(def avustushaku-id -1)
+(def other-avustushaku-id -2)
+(def wait-ms 10000)
+
+(defn- delete-test-batches! []
+  (db/execute! "DELETE FROM virkailija.payment_batches WHERE grant_id IN (?, ?)"
+               [avustushaku-id other-avustushaku-id]))
+
+(use-fixtures :once (fn [run-tests]
+                      (try
+                        (delete-test-batches!)
+                        (run-tests)
+                        (finally
+                          (delete-test-batches!)
+                          (db/close-datasource!)))))
+
+(defn- create-batch! [grant-id]
+  (:id (payment-batches-data/create-batch {:invoice-date nil
+                                           :due-date nil
+                                           :receipt-date nil
+                                           :currency "EUR"
+                                           :partner ""
+                                           :grant-id grant-id})))
+
+(defn- send-status [grant-id batch-id]
+  (:send-status (payment-batches-data/get-batch-send-status grant-id batch-id)))
+
+(deftest one-send-at-a-time-per-avustushaku-test
+  (let [batch-id (create-batch! avustushaku-id)
+        second-batch-id (create-batch! avustushaku-id)
+        other-batch-id (create-batch! other-avustushaku-id)
+        finish-sends (promise)
+        finished-sends {batch-id (promise) other-batch-id (promise)}]
+    (with-redefs [grant-data/get-grant (fn [id] {:id id})
+                  payment-batches-data/payments-to-send (constantly [])
+                  payment-batches-data/run-send-job! (fn [{:keys [batch]}]
+                                                       (deref finish-sends wait-ms :timeout)
+                                                       (deliver (finished-sends (:id batch)) true))]
+      (try
+        (is (true? (payment-batches-data/start-send-job! avustushaku-id batch-id {})))
+        (testing "another maksuera of the same avustushaku is refused and left untouched"
+          (is (false? (payment-batches-data/start-send-job! avustushaku-id second-batch-id {})))
+          (is (nil? (send-status avustushaku-id second-batch-id))))
+        (testing "another avustushaku is not blocked"
+          (is (true? (payment-batches-data/start-send-job! other-avustushaku-id other-batch-id {}))))
+        (testing "asking for the status does not fail a running send"
+          (is (= "sending" (send-status avustushaku-id batch-id))))
+        (finally (deliver finish-sends true)))
+      (doseq [finished (vals finished-sends)]
+        (is (true? (deref finished wait-ms false)))))))
+
+(deftest status-query-cannot-block-a-starting-send-test
+  (let [batch-id (create-batch! avustushaku-id)
+        lock-taken? (atom false)]
+    (with-redefs [job-lock/with-job-lock (fn [_ _] (reset! lock-taken? true))]
+      (is (nil? (send-status avustushaku-id batch-id)))
+      (is (false? @lock-taken?)))))

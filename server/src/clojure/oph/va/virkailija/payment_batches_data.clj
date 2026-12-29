@@ -1,5 +1,6 @@
 (ns oph.va.virkailija.payment-batches-data
-  (:require [oph.soresu.common.db :refer [execute! named-query
+  (:require [oph.common.job-lock :refer [with-job-lock]]
+            [oph.soresu.common.db :refer [execute! named-query
                                           query-original-identifiers]]
             [clojure.tools.logging :as log]
             [oph.va.virkailija.utils
@@ -78,32 +79,42 @@
      WHERE id = ?"
    [failed? batch-id]))
 
-(defn fail-stale-sending-batches!
-  "At startup no maksuera can genuinely be sending, because there is a single instance
-   (cdk/lib/va-service-stack.ts:182). An era left mid-flight is marked failed so the UI stops
-   claiming a send is in progress.
+(defn- with-maksatukset-send-lock
+  "The lock is per avustushaku, because a send picks up the unsent maksatukset of the whole
+   avustushaku and not only those of one maksuera."
+  [avustushaku-id f]
+  (with-job-lock (str "SendMaksatukset-" avustushaku-id) f))
 
-   Without this the era would stay 'sending' forever: the polling hook only reschedules while the
-   status is 'sending', so the page would poll every two seconds indefinitely, show a frozen
-   progress counter and keep the send button disabled. Nothing else would clear it - there is no
-   resume, and create-payment-batch refuses a second era for the same grant on the same day."
-  []
-  (execute!
-   "UPDATE virkailija.payment_batches
-       SET send_status = 'failed'
-     WHERE send_status = 'sending'"
-   []))
-
-(defn get-batch-send-status
-  "Nil when the era does not exist or belongs to another avustushaku, so the polling route needs
-   no separate lookup for the ownership check."
+(defn- fail-interrupted-send!
+  "A running send holds the lock, so a maksuera that is 'sending' while the lock is free was
+   interrupted, for example because its instance died."
   [avustushaku-id batch-id]
+  (with-maksatukset-send-lock
+    avustushaku-id
+    #(execute!
+      "UPDATE virkailija.payment_batches
+          SET send_status = 'failed'
+        WHERE id = ? AND grant_id = ? AND send_status = 'sending'"
+      [batch-id avustushaku-id])))
+
+(defn- find-batch-send-status [avustushaku-id batch-id]
   (some-> (query-original-identifiers
            "SELECT id, send_status, sent_count, total_count
               FROM virkailija.payment_batches WHERE id = ? AND grant_id = ?"
            [batch-id avustushaku-id])
           first
           convert-to-dash-keys))
+
+(defn get-batch-send-status
+  "Nil when the era does not exist or belongs to another avustushaku, so the polling route needs
+   no separate lookup for the ownership check. The send lock is only tried for a 'sending' era,
+   because a send starting while this holds the lock would be refused."
+  [avustushaku-id batch-id]
+  (let [status (find-batch-send-status avustushaku-id batch-id)]
+    (if (= "sending" (:send-status status))
+      (do (fail-interrupted-send! avustushaku-id batch-id)
+          (find-batch-send-status avustushaku-id batch-id))
+      status)))
 
 (defn create-filename
   ([payment id-gen-fn] (format "payment-%d-%d.xml" (:id payment) (id-gen-fn)))
@@ -245,35 +256,42 @@
       (finally
         (mark-send-finished! batch-id @failed?)))))
 
+(defn- mark-send-started!
+  "Initialises the row the UI polls: without a total there is nothing to divide by and no status
+   to report."
+  [batch-id total-count]
+  (execute!
+   "UPDATE virkailija.payment_batches
+       SET send_status = 'sending', sent_count = 0, total_count = ?
+     WHERE id = ?"
+   [total-count batch-id]))
+
 (defn start-send-job!
-  "Hands the send to a background thread. The UPDATE only succeeds if no send is already
-   running for this era, so two requests arriving at the same time can't both start a job for
-   the same era. It also initialises the row the UI polls: without a total there is nothing to
-   divide by and no status to report. Returns true if this call started the job, false if a send
-   was already running."
+  "Hands the send to a background thread, which holds the avustushaku's send lock until the send
+   ends. Returns true if this call started the job, false if a send was already running for the
+   avustushaku, on this or another instance."
   [avustushaku-id batch-id identity]
   (let [batch (assoc (get-batch batch-id) :documents (get-batch-documents batch-id))
         grant (grant-data/get-grant (:grant-id batch))
-        to-send (count (payments-to-send (:id grant)))
-        started? (-> (execute!
-                      "UPDATE virkailija.payment_batches
-                          SET send_status = 'sending', sent_count = 0, total_count = ?
-                        WHERE id = ? AND send_status IS DISTINCT FROM 'sending'"
-                      [to-send batch-id])
-                     first
-                     (= 1))]
-    (when started?
-      (future
-        ;; run-send-job! catches Throwable itself, but its catch and finally touch the database and
-        ;; can throw in turn. A throwable escaping into a future is swallowed without a trace.
-        (try
-          (run-send-job! {:batch batch
-                          :grant grant
-                          :avustushaku-id avustushaku-id
-                          :identity identity})
-          (catch Throwable e
-            (log/error e "Maksatus send job escaped for batch" batch-id)))))
-    started?))
+        started? (promise)]
+    (future
+      ;; run-send-job! catches Throwable itself, but its catch and finally touch the database and
+      ;; can throw in turn. A throwable escaping into a future is swallowed without a trace.
+      (try
+        (with-maksatukset-send-lock
+          avustushaku-id
+          (fn []
+            (mark-send-started! batch-id (count (payments-to-send (:id grant))))
+            (deliver started? true)
+            (run-send-job! {:batch batch
+                            :grant grant
+                            :avustushaku-id avustushaku-id
+                            :identity identity})))
+        (catch Throwable e
+          (log/error e "Maksatus send job escaped for batch" batch-id))
+        (finally
+          (deliver started? false))))
+    @started?))
 
 (defn- set-batch-documents [batch]
   (assoc batch :documents (get-batch-documents (:id batch))))

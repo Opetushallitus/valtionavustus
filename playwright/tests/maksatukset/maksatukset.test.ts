@@ -494,6 +494,17 @@ twoAcceptedHakemusTest(
 
     // Showing the failed state must not have created another maksuerä.
     expect((await getBatches()).map((b) => b.id)).toEqual([batch.id])
+
+    await test.step('keskeytynyt lähetys näytetään epäonnistuneena', async () => {
+      // Nothing is sending the maksuerä, as when the instance sending it has died.
+      await page.request.post(`${VIRKAILIJA_URL}/api/test/set-maksatus-batch-status`, {
+        data: { 'batch-id': batch.id, 'send-status': 'sending' },
+        failOnStatusCode: true,
+      })
+      await page.reload()
+      await expect(stopped).toBeVisible()
+      await expect(page.getByTestId('maksatukset-progress')).toBeHidden()
+    })
   }
 )
 
@@ -612,6 +623,23 @@ twoAcceptedHakemusTest(
         failOnStatusCode: false,
       })
       expect(secondResponse.status()).toBe(409)
+    })
+
+    await test.step('käynnissä oleva lähetys jatkuu tilakyselystä huolimatta', async () => {
+      const running = await page.request.get(statusUrl(avustushakuID), { failOnStatusCode: true })
+      expect(await running.json()).toMatchObject({ 'send-status': 'sending' })
+
+      await expect
+        .poll(
+          async () => {
+            const response = await page.request.get(statusUrl(avustushakuID), {
+              failOnStatusCode: true,
+            })
+            return response.json()
+          },
+          { timeout: 60000 }
+        )
+        .toMatchObject({ 'send-status': 'completed', 'sent-count': 2, 'total-count': 2 })
     })
   }
 )
