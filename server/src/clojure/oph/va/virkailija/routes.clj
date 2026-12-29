@@ -53,11 +53,11 @@
 
 (def opintopolku-login-url
   (when-not *compile-files*
-    (str (environment/opintopolku-browser-url) (-> config :opintopolku :cas-login))))
+    (str (environment/opintopolku-browser-url) "/cas/login?service=")))
 
 (def opintopolku-logout-url
   (when-not *compile-files*
-    (str (environment/opintopolku-browser-url) (-> config :opintopolku :cas-logout))))
+    (str (environment/opintopolku-browser-url) "/cas/logout?service=")))
 
 (def virkailija-login-url
   (when-not *compile-files*
