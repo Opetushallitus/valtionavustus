@@ -42,7 +42,6 @@
  :email                                       {:enabled?                     false
                                                :host                         nil
                                                :port                         nil
-                                               :queue-size                   1024
                                                :from                         {:fi "no-reply@valtionavustukset.oph.fi"
                                                                               :sv "no-reply@statsunderstod.oph.fi"}
                                                :jotpa-from                   {:fi "no-reply@jotpa.fi"}

@@ -231,6 +231,7 @@
                                                                                        avustushaku-name-fi
                                                                                        parent-hakemus-id)
           (va-email/send-loppuselvitys-change-request-received-message-to-hakija! (get-hakemus-contact-emails parent-hakemus-id business-id "loppuselvitys")
+                                                                                  avustushaku-id
                                                                                   parent-hakemus-id
                                                                                   lang
                                                                                   register-number

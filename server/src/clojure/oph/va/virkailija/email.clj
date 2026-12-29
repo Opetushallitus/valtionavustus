@@ -116,16 +116,6 @@
    :subject (:fi (msg-type mail-titles))
    :sender (-> email/smtp-config :sender)})
 
-(defn- render-body
-  ([msg]
-   (let [{:keys [email-type lang]} msg
-         template (get-in mail-templates [email-type lang])]
-     (render template msg)))
-  ([msg partials]
-   (let [{:keys [email-type lang]} msg
-         template (get-in mail-templates [email-type lang])]
-     (render template msg partials))))
-
 (defn send-taydennyspyynto-message! [lang to cc avustushaku hakemus-id avustushaku-name user-key taydennyspyynto presenting-officer-email business-id]
   (let [avustushaku-id (:id avustushaku)
         is-jotpa-avustushaku (is-jotpa-avustushaku avustushaku)
@@ -282,8 +272,7 @@
 
 (defn- to-loppuselvitys-tarkastamatta [selvitys]
   {:link (generate-avustushaku-url (:avustushaku-id selvitys))
-   :count (:hakemus-count selvitys)
-   :avustushaku-id (:avustushaku-id selvitys)})
+   :count (:hakemus-count selvitys)})
 
 (defn sum [values] (reduce + 0 values))
 
@@ -291,18 +280,11 @@
   (let [lang     :fi
         template (:loppuselvitys-taloustarkastamatta mail-templates)
         list     (seq (map to-loppuselvitys-tarkastamatta loppuselvitys-list))
-        avustushaku-id (:avustushaku-id (last list))
-        total-hakemus-count (sum (map :count list))]
-    (email/try-send-msg-once {:email-type :loppuselvitys-taloustarkastamatta
-                              :lang lang
-                              :from (-> email/smtp-config :from lang)
-                              :avustushaku-id avustushaku-id
-                              :sender (-> email/smtp-config :sender)
-                              :to (-> email/smtp-config :to-kuukausittainen-tasmaytysraportti)
-                              :subject "Taloustarkastamattomia loppuselvityksiä"
-                              :total-hakemus-count total-hakemus-count
-                              :list list}
-                             (partial render template))))
+        total-hakemus-count (sum (map :count list))
+        body     (render template {:total-hakemus-count total-hakemus-count
+                                   :list list})]
+    (email/try-send-email!
+     (email/message lang :loppuselvitys-taloustarkastamatta (-> email/smtp-config :to-kuukausittainen-tasmaytysraportti) "Taloustarkastamattomia loppuselvityksiä" body))))
 
 (defn send-hakuaika-paattymassa [hakemus avustushaku]
   (let [lang           (keyword (:language hakemus))
@@ -347,72 +329,46 @@
 (defn send-hakuaika-paattynyt [notification]
   (let [lang         :fi
         mail-subject (get-in mail-titles [:hakuaika-paattynyt lang])
-        template     (get-in mail-templates [:hakuaika-paattynyt lang])]
-    (email/try-send-msg-once {:email-type :hakuaika-paattynyt
-                              :lang lang
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :subject mail-subject
-                              :to (:to notification)
-                              :avustushaku-id (:avustushaku-id notification)
-                              :avustushaku-name (:avustushaku-name notification)
-                              :hakemus-count (:hakemus-count notification)
-                              :haettu-total-eur (:haettu-total-eur notification)}
-                             (partial render template))))
+        template     (get-in mail-templates [:hakuaika-paattynyt lang])
+        body         (render template notification)]
+    (email/try-send-email!
+     (email/message lang :hakuaika-paattynyt (:to notification) mail-subject body)
+     {:avustushaku-id (:avustushaku-id notification)})))
 
 (defn send-loppuselvitys-asiatarkastamatta [to loppuselvitys-list]
   (let [lang     :fi
         template (:loppuselvitys-asiatarkastamatta mail-templates)
         list     (seq (map to-loppuselvitys-tarkastamatta loppuselvitys-list))
-        avustushaku-id (:avustushaku-id (last list))
-        total-hakemus-count (sum (map :count list))]
-    (email/try-send-msg-once {:email-type :loppuselvitys-asiatarkastamatta
-                              :lang lang
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :avustushaku-id avustushaku-id
-                              :to to
-                              :subject "Asiatarkastamattomia loppuselvityksiä"
-                              :total-hakemus-count total-hakemus-count
-                              :list list}
-                             (partial render template))))
+        total-hakemus-count (sum (map :count list))
+        body     (render template {:total-hakemus-count total-hakemus-count
+                                   :list list})]
+    (email/try-send-email!
+     (email/message lang :loppuselvitys-asiatarkastamatta to "Asiatarkastamattomia loppuselvityksiä" body))))
 
 (defn send-valiselvitys-tarkastamatta [to valiselvitys-list]
-  (let [lang     (keyword "fi")
+  (let [lang     :fi
         template (:valiselvitys-tarkastamatta mail-templates)
         list     (seq (map to-selvitys-tarkastamatta valiselvitys-list))
-        total-hakemus-count (sum (map :count list))]
-    (email/try-send-msg-once {:email-type :valiselvitys-tarkastamatta
-                              :lang lang
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :to to
-                              :subject "Tarkastamattomia väliselvityksiä"
-                              :total-hakemus-count total-hakemus-count
-                              :list list}
-                             (partial render template))))
+        total-hakemus-count (sum (map :count list))
+        body     (render template {:total-hakemus-count total-hakemus-count
+                                   :list list})]
+    (email/try-send-email!
+     (email/message lang :valiselvitys-tarkastamatta to "Tarkastamattomia väliselvityksiä" body))))
 
 (defn- to-muutoshakemus-kasittelematta [notification]
   {:link (generate-avustushaku-url (:avustushaku-id notification))
    :count (:count notification)})
 
 (defn send-muutoshakemuksia-kasittelematta [notification]
-  (let [lang     (keyword "fi")
+  (let [lang     :fi
         template (:muutoshakemuksia-kasittelematta mail-templates)
-        to       (:to notification)
-        avustushaku-id (:avustushaku-id notification)
         list     (seq (map to-muutoshakemus-kasittelematta (:list notification)))
-        total-muutoshakemus-count (sum (map :count list))]
-    (email/try-send-msg-once {:email-type :muutoshakemuksia-kasittelematta
-                              :lang lang
-                              :avustushaku-id avustushaku-id
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :to [to]
-                              :subject "Käsittelemättömiä muutoshakemuksia"
-                              :total-muutoshakemus-count total-muutoshakemus-count
-                              :list list}
-                             (partial render template))))
+        total-muutoshakemus-count (sum (map :count list))
+        body     (render template {:total-muutoshakemus-count total-muutoshakemus-count
+                                   :list list})]
+    (email/try-send-email!
+     (email/message lang :muutoshakemuksia-kasittelematta [(:to notification)] "Käsittelemättömiä muutoshakemuksia" body)
+     {:avustushaku-id (:avustushaku-id notification)})))
 
 (defn send-valiselvitys-palauttamatta [notification is-jotpa-avustushaku]
   (let [lang           (keyword (:language notification))
@@ -433,32 +389,22 @@
       :business-id    (:business-id notification)})))
 
 (defn send-laheta-valiselvityspyynnot [notification]
-  (let [lang         :fi
-        template     (:laheta-valiselvityspyynnot mail-templates)]
-    (email/try-send-msg-once {:email-type :laheta-valiselvityspyynnot
-                              :avustushaku-name (:avustushaku-name notification)
-                              :lang lang
-                              :avustushaku-id (:avustushaku-id notification)
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :to (:to notification)
-                              :subject "Muistutus väliselvityspyyntöjen lähettämisestä"
-                              :valiselvitys-deadline (datetime/java8-date-string (:deadline notification))}
-                             (partial render template))))
+  (let [lang     :fi
+        template (:laheta-valiselvityspyynnot mail-templates)
+        body     (render template {:avustushaku-name (:avustushaku-name notification)
+                                   :valiselvitys-deadline (datetime/java8-date-string (:deadline notification))})]
+    (email/try-send-email!
+     (email/message lang :laheta-valiselvityspyynnot (:to notification) "Muistutus väliselvityspyyntöjen lähettämisestä" body)
+     {:avustushaku-id (:avustushaku-id notification)})))
 
 (defn send-laheta-loppuselvityspyynnot [notification]
-  (let [lang         :fi
-        template     (:laheta-loppuselvityspyynnot mail-templates)]
-    (email/try-send-msg-once {:email-type :laheta-loppuselvityspyynnot
-                              :avustushaku-name (:avustushaku-name notification)
-                              :lang lang
-                              :avustushaku-id (:avustushaku-id notification)
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :to (:to notification)
-                              :subject "Muistutus loppuselvityspyyntöjen lähettämisestä"
-                              :loppuselvitys-deadline (datetime/java8-date-string (:deadline notification))}
-                             (partial render template))))
+  (let [lang     :fi
+        template (:laheta-loppuselvityspyynnot mail-templates)
+        body     (render template {:avustushaku-name (:avustushaku-name notification)
+                                   :loppuselvitys-deadline (datetime/java8-date-string (:deadline notification))})]
+    (email/try-send-email!
+     (email/message lang :laheta-loppuselvityspyynnot (:to notification) "Muistutus loppuselvityspyyntöjen lähettämisestä" body)
+     {:avustushaku-id (:avustushaku-id notification)})))
 
 (defn send-loppuselvitys-palauttamatta [notification is-jotpa-avustushaku]
   (let [lang           (keyword (:language notification))
@@ -548,17 +494,13 @@
             :avustushaku-id (:id avustushaku)}))))))
 
 (defn send-paatokset-lahetetty [yhteenveto-url avustushaku-id avustushaku-name to]
-  (let [lang (keyword "fi")]
-    (email/try-send-msg-once {:email-type :paatokset-lahetetty
-                              :from (-> email/smtp-config :from lang)
-                              :sender (-> email/smtp-config :sender)
-                              :to to
-                              :subject "Avustuspäätökset on lähetetty"
-                              :lang lang
-                              :avustushaku-name avustushaku-name
-                              :yhteenveto-url yhteenveto-url
-                              :avustushaku-id avustushaku-id}
-                             (partial render (get-in mail-templates [:paatokset-lahetetty lang])))))
+  (let [lang     :fi
+        template (get-in mail-templates [:paatokset-lahetetty lang])
+        body     (render template {:avustushaku-name avustushaku-name
+                                   :yhteenveto-url yhteenveto-url})]
+    (email/try-send-email!
+     (email/message lang :paatokset-lahetetty to "Avustuspäätökset on lähetetty" body)
+     {:avustushaku-id avustushaku-id})))
 
 (defn- has-multiple-menoluokka-rows [hakemus-id]
   (let [result (first (query "SELECT COUNT(id) FROM menoluokka_hakemus WHERE hakemus_id = ?" [hakemus-id]))]
@@ -628,23 +570,15 @@
       :from           from})))
 
 (defn send-raportointivelvoite-muistutus [to avustushaku-id avustushaku-name-fi maaraaika type]
-  (let [lang (keyword "fi")
-        email-template-type (keyword "raportointivelvoite-muistutus")
-        linkki (str (-> config :server :virkailija-url) "/admin/haku-editor/?avustushaku=" avustushaku-id)
-        msg {:operation :send
-             :avustushaku-id avustushaku-id
-             :email-type email-template-type
-             :lang lang
-             :from (-> email/smtp-config :from lang)
-             :sender (-> email/smtp-config :sender)
-             :subject (get-in mail-titles [email-template-type lang])
-             :to to
-             :linkki linkki
-             :maaraaika maaraaika
-             :avustushaku-name-fi avustushaku-name-fi}
-        template (get-in mail-templates [email-template-type lang])
-        body (render template msg)]
-    (email/enqueue-message-to-be-send (merge msg {:email-type type}) body)))
+  (let [lang :fi
+        template (get-in mail-templates [:raportointivelvoite-muistutus lang])
+        body (render template
+                     {:linkki (str (-> config :server :virkailija-url) "/admin/haku-editor/?avustushaku=" avustushaku-id)
+                      :maaraaika maaraaika
+                      :avustushaku-name-fi avustushaku-name-fi})]
+    (email/try-send-email!
+     (email/message lang (keyword type) to (get-in mail-titles [:raportointivelvoite-muistutus lang]) body)
+     {:avustushaku-id avustushaku-id})))
 
 (defn send-selvitys-notification! [to avustushaku hakemus selvitys-type arvio roles uuid identity]
   (let [lang-str (:language hakemus)
@@ -662,27 +596,22 @@
         selvitysdate-unformatted ((keyword (str selvitys-type "date")) avustushaku)
         selvitysdate (if (nil? selvitysdate-unformatted) "" (datetime/java8-date-string selvitysdate-unformatted))
         signature (email-signature-block lang)
-        msg {:operation :send
-             :hakemus-id (:id hakemus)
-             :avustushaku-id (:id avustushaku)
-             :is-jotpa-hakemus is-jotpa-avustushaku
-             :email-type (keyword type)
-             :lang lang
-             :from from
-             :sender (-> email/smtp-config :sender)
-             :subject mail-subject
+        template (get-in mail-templates [(keyword type) lang])
+        msg {:is-jotpa-hakemus is-jotpa-avustushaku
              :selvitysdate selvitysdate
              :presenter-name (:name presenter)
-             :avustushaku-name avustushaku-name
-             :to to
-             :bcc (when-not disable-selvitysmail-to-virkailija (:email identity))
              :url url
              :register-number (:register_number hakemus)
              :project-name (:project_name hakemus)}
-        body (render-body msg signature)]
+        body (render template msg signature)]
     (log/info "Url would be: " url)
     (tapahtumaloki/create-log-entry type (:id avustushaku) (:id hakemus) identity uuid to nil true)
-    (email/enqueue-message-to-be-send msg body)))
+    (email/try-send-email!
+     (email/message lang (keyword type) to mail-subject body
+                    {:bcc (when-not disable-selvitysmail-to-virkailija (:email identity))})
+     {:hakemus-id (:id hakemus)
+      :avustushaku-id (:id avustushaku)
+      :from from})))
 
 (defn send-yhteishanke-selvitys-processed! [avustushaku hakemus selvitys-type arvio roles]
   (let [emails (hakija-db/get-yhteishanke-organization-emails hakemus)]
@@ -713,20 +642,12 @@
 
 (defn send-payments-info! [payments-info]
   (let [lang :fi
-        grant-title (get-in payments-info [:title lang])
-        mail-subject (format (get-in mail-titles [:payments-info-notification lang]) grant-title)
-        msg {:operation :send
-             :email-type :payments-info-notification
-             :lang lang
-             :from (-> email/smtp-config :from lang)
-             :sender (-> email/smtp-config :sender)
-             :subject mail-subject
-             :to (:receivers payments-info)
-             :date (:date payments-info)
-             :batch-key (:batch-key payments-info)
-             :count (:count payments-info)
-             :total-granted (:total-granted payments-info)}]
-    (email/enqueue-message-to-be-send msg (render-body msg))))
+        type :payments-info-notification
+        subject (format (get-in mail-titles [type lang]) (get-in payments-info [:title lang]))
+        template (get-in mail-templates [type lang])
+        body (render template (select-keys payments-info [:date :batch-key :count :total-granted]))]
+    (email/try-send-email!
+     (email/message lang type (:receivers payments-info) subject body))))
 
 (defjob EmailRetryJob [ctx]
   (with-job-lock "EmailRetry" email/retry-sending-failed-emails))

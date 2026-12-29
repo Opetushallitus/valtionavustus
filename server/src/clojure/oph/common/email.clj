@@ -1,5 +1,5 @@
 (ns oph.common.email
-  (:require [clojure.core.async :refer [<! >!! go chan]]
+  (:require [clojure.core.async :refer [go]]
             [clojure.spec.alpha :as s]
             [clojure.tools.logging :as log]
             [clojure.string :as string]
@@ -7,7 +7,6 @@
             [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :refer [query execute!]]
             [oph.common.string :as common-string]
-            [oph.common.background-job-supervisor :as job-supervisor]
             [oph.common.organisation-service :as org-service])
   (:import [org.apache.commons.mail SimpleEmail]
            [org.apache.commons.mail MultiPartEmail]
@@ -22,8 +21,6 @@
 (def smtp-config
   (when-not *compile-files*
     (:email config)))
-
-(def mail-chan (chan (:queue-size smtp-config)))
 
 (def contact-email-field-id "primary-email")
 (def legacy-email-field-ids
@@ -100,22 +97,6 @@
        (not-empty subject)
        (not-empty (name email-type))
        (not-empty (name lang))))
-
-(defn store-email [email-fields body]
-  (if (not (and (valid-message? email-fields)
-                (not-empty body)))
-    (do (log/info "Failed to store invalid email" (msg->description email-fields))
-        (throw (Exception. "Failed to store invalid email")))
-    (do
-      (log/info "Storing email: " (msg->description email-fields))
-      (let [cleaned-fields (clean-email-fields email-fields)
-            {:keys [from sender to bcc cc reply-to subject attachment]} cleaned-fields
-            result (query "INSERT INTO virkailija.email (formatted, from_address, sender, to_address, bcc, cc, reply_to, subject, attachment_contents, attachment_title, attachment_description)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id"
-                          [body from sender to bcc cc reply-to subject (:contents attachment) (:title attachment) (:description attachment)])
-            email_id (:id (first result))]
-        (log/info (str "Succesfully stored email with id: " email_id))
-        email_id))))
 
 (defn- print-email [email-obj email-msg]
   (log/infof (string/join "\n"
@@ -227,46 +208,6 @@
           (create-email-event email-id false email-event)
           (throw e))))))
 
-(defn ^:deprecated try-send-msg-once
-  ([msg format-plaintext-message]
-   (let [body (format-plaintext-message msg)
-         email-id (store-email msg body)]
-     (try-send-msg-once msg body email-id)))
-  ([msg body email-id]
-   (try (try-send-msg msg body email-id)
-      ;; just log info here as the retry mechanism will alert if sending fails enough times
-        (catch Exception e
-          (log/info e "Tried to send email:" email-id)))))
-
-(defn- start-loop-send-mails []
-  (go
-    (log/info "Starting background job: send mails...")
-    (loop []
-      (let [msg   (<! mail-chan)
-            stop? (case (:operation msg)
-                    :stop true
-                    :send (do
-                            (try
-                              (try-send-msg-once (:msg msg) (:body msg) (:email-id msg))
-                              (catch Exception e
-                                (log/error e "Failed to send email")))
-                            false))]
-        (if (not stop?)
-          (recur))))
-    (log/info "Stopped background job: send mails.")))
-
-(defn start-background-job-send-mails []
-  (job-supervisor/start-background-job :send-mails
-                                       start-loop-send-mails
-                                       #(>!! mail-chan {:operation :stop})))
-
-(defn stop-background-job-send-mails []
-  (job-supervisor/stop-background-job :send-mails))
-
-(defn enqueue-message-to-be-send [msg body]
-  (let [email-id (store-email msg body)]
-    (>!! mail-chan {:operation :send, :msg msg, :body body, :email-id email-id})))
-
 (defn- get-messages-that-failed-to-send []
   (query "SELECT * FROM (
             SELECT DISTINCT ON (e.id)
@@ -309,8 +250,6 @@
               (log/error e "Failed to send email for 60 minutes:" email-id first-created-at)
               (log/info e "Failed to send email:" email-id first-created-at))))))))
 
-;; the new era starts here
-
 (def nonempty-string (s/and string? not-empty))
 (def email-address nonempty-string)
 (defn nonempty-coll-of [pred]
@@ -352,7 +291,7 @@
     :reply-to reply-to
     :attachment attachment}))
 
-(defn- insert-email! [email from sender]
+(defn insert-email! [email from sender]
   (let [{:keys [to subject cc bcc body reply-to attachment]} email]
     (query
      "INSERT INTO virkailija.email

@@ -127,17 +127,10 @@ ORDER BY avustushaku DESC"
         filename (str "valtionavustukset-tasmaytysraportti-avustushaku-" avustushaku-id ".pdf")
         to (:to-palkeet-ja-talouspalvelut email/smtp-config)]
     (try
-      (email/try-send-msg-once {:from (-> email/smtp-config :from :fi)
-                                :reply-to (-> email/smtp-config :bounce-address)
-                                :sender (-> email/smtp-config :sender)
-                                :subject subject
-                                :to to
-                                :email-type "tasmaytysraportti"
-                                :lang "fi"
-                                :attachment {:title filename
-                                             :description subject
-                                             :contents tasmaytysraportti}}
-                               (fn [_] "Täsmäytysraportti liitteenä."))
+      (email/try-send-email!
+       (email/message :fi :tasmaytysraportti to subject "Täsmäytysraportti liitteenä."
+                      {:reply-to (:bounce-address email/smtp-config)
+                       :attachment (email/attachment filename subject tasmaytysraportti)}))
       (store-successfully-sent-tasmaytysraportti avustushaku-id to tasmaytysraportti)
       (log/info (str "Successfully send tasmaytysraportti for avustushaku " avustushaku-id))
       (catch Exception e

@@ -5,10 +5,8 @@
             [ring.middleware.defaults :refer [site-defaults wrap-defaults]]
             [buddy.auth.middleware :refer [wrap-authentication]]
             [clojure.tools.logging :as log]
-            [oph.common.background-job-supervisor :as job-supervisor]
             [oph.common.logging :as logging]
             [oph.common.server :as server]
-            [oph.common.email :as email]
             [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :as db]
             [oph.va.hakija.db.migrations :as dbmigrations]
@@ -20,13 +18,10 @@
   (dbmigrations/migrate "db/migration/hakija"
                         "oph/va/hakija/db/migrations")
   (virkailija-dbmigrations/migrate "db/migration/virkailija"
-                                   "oph/va/virkailija/db/migrations")
-  (email/start-background-job-send-mails))
+                                   "oph/va/virkailija/db/migrations"))
 
 (defn- shutdown []
   (log/info "Shutting down...")
-  (email/stop-background-job-send-mails)
-  (job-supervisor/await-jobs!)
   (db/close-datasource!))
 
 (defn- create-restricted-routes [] #'restricted-routes)

@@ -73,8 +73,11 @@ async function getEmailIds(request: APIRequestContext, path: string) {
 }
 
 async function getSendAttempts(request: APIRequestContext, ids: number[]) {
-  // Returns an email once for each of its send attempts
-  const attemptedIds = await getEmailIds(request, 'paatos')
+  const res = await request.get(`${VIRKAILIJA_URL}/api/test/email/sent/attempts`, {
+    failOnStatusCode: true,
+  })
+  const body = await res.json()
+  const attemptedIds = await emailIdsSchema.validate(body)
   return ids.map((id) => attemptedIds.filter((attemptedId) => attemptedId === id).length)
 }
 

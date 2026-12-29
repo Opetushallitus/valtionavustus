@@ -10,7 +10,6 @@
             [oph.va.hakija.db.migrations :as hakija-dbmigrations]
             [buddy.auth.backends.session :as buddy-session]
             [clojure.tools.logging :as log]
-            [oph.common.email :as common-email]
             [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.common.background-job-supervisor :as job-supervisor]
@@ -33,7 +32,6 @@
   (dbmigrations/migrate "db/migration/virkailija"
                         "oph/va/virkailija/db/migrations")
   (payment-batches-data/fail-stale-sending-batches!)
-  (common-email/start-background-job-send-mails)
   (auth/start-background-job-timeout-sessions)
   (when (get-in config [:va-users :use-cache?])
     (va-users/start-background-job-update-va-users-cache))
@@ -50,7 +48,6 @@
 
 (defn- shutdown []
   (log/info "Shutting down...")
-  (common-email/stop-background-job-send-mails)
   (auth/stop-background-job-timeout-sessions)
   (if (get-in config [:va-users :use-cache?])
     (va-users/stop-background-job-update-va-users-cache))

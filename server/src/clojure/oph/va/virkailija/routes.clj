@@ -196,7 +196,6 @@
 (defn get-email-attachment-for-email-id [id]
   (log/info (str "Fetching email attachment for email id: " id))
   (let [emails (query "SELECT attachment_contents, attachment_title, attachment_description FROM virkailija.email
-                       JOIN email_event ON (email.id = email_event.email_id)
                        WHERE email.id = ?"
                       [id])
         email (first emails)]
@@ -237,9 +236,12 @@
 (defn get-emails-that-succeeded-to-be-sent []
   (get-emails-by-send-success true))
 
+(defn get-send-attempt-email-ids []
+  (map :email-id (query "SELECT email_id FROM virkailija.email_event" [])))
+
 (defn generate-emails [count success?]
-  (let [msg {:from "f@domain" :sender "s" :to ["t@domain"] :subject "s" :email-type "paatos" :lang "l"}
-        ids (map (fn [_] (common-email/store-email msg "m")) (range count))]
+  (let [msg {:from "f@domain" :sender "s" :to ["t@domain"] :subject "s" :body "m" :email-type "paatos" :lang "l"}
+        ids (mapcat (fn [_] (map :id (common-email/insert-email! msg (:from msg) (:sender msg)))) (range count))]
     (doseq [id ids]
       (common-email/create-email-event id success? msg))
     ids))
@@ -554,6 +556,11 @@
     :return virkailija-schema/DbEmails
     :summary "Return emails that succeeded to be send"
     (ok (get-emails-that-succeeded-to-be-sent)))
+
+  (compojure-api/GET "/email/sent/attempts" []
+    :return [s/Num]
+    :summary "Return the email id of every send attempt"
+    (ok (get-send-attempt-email-ids)))
 
   (compojure-api/POST "/email/generate-emails" []
     :body [body {:count s/Num :success s/Bool}]
