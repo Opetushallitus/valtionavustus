@@ -10,24 +10,29 @@
 (def wait-ms 10000)
 
 (defn- delete-test-batches! []
-  (db/execute! "DELETE FROM virkailija.payment_batches WHERE grant_id IN (?, ?)"
-               [avustushaku-id other-avustushaku-id]))
+  (db/execute! "DELETE FROM virkailija.payment_batches WHERE grant_id < 0" []))
 
 (use-fixtures :once (fn [run-tests]
                       (try
-                        (delete-test-batches!)
                         (run-tests)
-                        (finally
-                          (delete-test-batches!)
-                          (db/close-datasource!)))))
+                        (finally (db/close-datasource!)))))
+
+(use-fixtures :each (fn [run-test]
+                      (try
+                        (delete-test-batches!)
+                        (run-test)
+                        (finally (delete-test-batches!)))))
+
+(defn- batch-values [grant-id]
+  {:invoice-date nil
+   :due-date nil
+   :receipt-date nil
+   :currency "EUR"
+   :partner ""
+   :grant-id grant-id})
 
 (defn- create-batch! [grant-id]
-  (:id (payment-batches-data/create-batch {:invoice-date nil
-                                           :due-date nil
-                                           :receipt-date nil
-                                           :currency "EUR"
-                                           :partner ""
-                                           :grant-id grant-id})))
+  (:id (payment-batches-data/create-batch (batch-values grant-id))))
 
 (defn- send-status [grant-id batch-id]
   (:send-status (payment-batches-data/get-batch-send-status grant-id batch-id)))
@@ -62,3 +67,18 @@
     (with-redefs [job-lock/with-job-lock (fn [_ _] (reset! lock-taken? true))]
       (is (nil? (send-status avustushaku-id batch-id)))
       (is (false? @lock-taken?)))))
+
+(deftest simultaneous-creations-test
+  (let [grant-ids (range -4 0)
+        create #(payment-batches-data/create-batch-unless-exists-today (batch-values %))
+        start (promise)
+        creations (doall (for [grant-id (concat grant-ids grant-ids)]
+                           (future @start (create grant-id))))
+        _ (deliver start true)
+        created-at-once (doall (keep deref creations))
+        created-on-retry (doall (keep create grant-ids))
+        created (concat created-at-once created-on-retry)]
+    (testing "an avustushaku gets one maksuera per day, on a retry if the first attempt was refused"
+      (is (= grant-ids (sort (map :grant-id created)))))
+    (testing "every maksuera gets its own batch number"
+      (is (apply distinct? (map :batch-number created))))))

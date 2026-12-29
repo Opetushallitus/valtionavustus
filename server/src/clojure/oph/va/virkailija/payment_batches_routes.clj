@@ -25,9 +25,9 @@
                                    "Create payment batch")]
     :return schema/PaymentBatch
     :summary "Create new payment batch"
-    (if (seq (data/find-batches (:grant-id batch-values)))
-      (conflict {:error "Payment batch already exists"})
-      (ok (data/create-batch batch-values)))))
+    (if-let [batch (data/create-batch-unless-exists-today batch-values)]
+      (ok batch)
+      (conflict {:error "Payment batch already exists or another one is being created"}))))
 
 (defn- update-payments []
   (compojure-api/PUT

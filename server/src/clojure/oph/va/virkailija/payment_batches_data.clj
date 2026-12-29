@@ -50,6 +50,15 @@
        convert-to-dash-keys
        payments-data/convert-timestamps-from-sql))
 
+(defn create-batch-unless-exists-today
+  "Nil when the avustushaku already has a maksuera today, or when another maksuera is being created
+   at the same moment. The lock covers every avustushaku, because they share the batch numbers."
+  [values]
+  (with-job-lock
+    "CreateMaksuera"
+    #(when (empty? (find-batches (:grant-id values)))
+       (create-batch values))))
+
 (defn get-batch [id]
   (-> (query-original-identifiers
        "SELECT id, created_at, batch_number, invoice_date, due_date,
