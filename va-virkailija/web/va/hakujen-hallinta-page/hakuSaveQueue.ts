@@ -1,7 +1,6 @@
 type PendingSave = {
   save: () => Promise<unknown>
   delayMs: number
-  readyAt: number
 }
 
 type HakuSaveState = {
@@ -14,7 +13,9 @@ export function createHakuSaveQueue() {
   const saves = new Map<number, HakuSaveState>()
 
   async function runReadySave(id: number, state: HakuSaveState): Promise<void> {
-    if (state.running || !state.pending || state.pending.readyAt > Date.now()) return
+    // The timer can fire before Date.now() reaches the calculated deadline in Firefox.
+    // Once it fires, only an in-flight save can delay the pending edit.
+    if (state.running || !state.pending || state.timer !== undefined) return
 
     const { save } = state.pending
     state.pending = undefined
@@ -43,20 +44,17 @@ export function createHakuSaveQueue() {
     // A normal edit must not postpone an already scheduled immediate save (e.g. publishing).
     const pending = state.pending
     if (pending && pending.delayMs < delayMs) {
-      state.pending = { ...pending, save }
-    } else {
-      state.pending = { save, delayMs, readyAt: Date.now() + delayMs }
+      pending.save = save
+      return
     }
 
+    state.pending = { save, delayMs }
     clearTimeout(state.timer)
     const currentState = state
-    state.timer = setTimeout(
-      () => {
-        currentState.timer = undefined
-        void runReadySave(id, currentState)
-      },
-      Math.max(0, state.pending.readyAt - Date.now())
-    )
+    state.timer = setTimeout(() => {
+      currentState.timer = undefined
+      void runReadySave(id, currentState)
+    }, delayMs)
   }
 
   return { schedule }
