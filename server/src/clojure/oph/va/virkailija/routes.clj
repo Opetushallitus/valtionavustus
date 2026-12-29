@@ -24,7 +24,6 @@
             [oph.va.virkailija.db :as virkailija-db]
             [oph.va.virkailija.decision :as decision]
             [oph.va.virkailija.external :as external]
-            [oph.va.virkailija.fake-authentication :as fake-authentication]
             [oph.va.virkailija.grant-routes :as grant-routes]
             [oph.va.virkailija.hakemus-routes :as hakemus-routes]
             [oph.va.virkailija.hakudata :as hakudata]
@@ -269,13 +268,6 @@
             [email-type]))
 
 (compojure-api/defroutes test-api-routes
-  (compojure-api/POST "/set-fake-identity/:identity" []
-    :path-params [identity :- s/Str]
-    (if (fake-authentication/valid-fake-identity? identity)
-      (-> (ok {:ok "ok"})
-          (assoc :session {:fake-identity identity}))
-      (bad-request "Invalid fake identity")))
-
   (compojure-api/POST "/csp-report-uri" []
     :body [body s/Any]
     :return {:ok s/Str}

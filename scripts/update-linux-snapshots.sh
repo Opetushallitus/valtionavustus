@@ -47,7 +47,6 @@ docker run --rm --network valtionavustus-playwright_default \
   --env HAKIJA_HOSTNAME=va \
   --env API_MOCK_URL=http://api-mock:8080 \
   --env FAKESMTP_URL=http://fakesmtp:8025 \
-  --env PLAYWRIGHT_CAS=true \
   --env HEADLESS=true \
   --entrypoint /usr/bin/npx \
   playwright-image \
