@@ -1,18 +1,46 @@
 name: valtionavustus-local
-include:
-  - docker-compose.local-alb.yml
 
 services:
+  cas:
+    extends:
+      file: docker-compose-playwright.yml
+      service: cas
+    environment:
+      CAS_SERVER_NAME: http://127.0.0.1:42080
+      CAS_SERVER_PREFIX: http://127.0.0.1:42080/cas
+
+  alb:
+    image: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./deploy-scripts/floci-alb.yml:/floci-alb.yml:ro
+    configs:
+      - source: create-alb
+        target: /etc/floci/init/ready.d/create-alb.sh
+
+  va-uberjar:
+    profiles: [uberjar]
+    extends:
+      file: docker-compose.yml
+      service: va
+    image: valtionavustus-local-uberjar:latest
+    networks:
+      default:
+        aliases: [va]
+    build:
+      target: va-server
+    depends_on:
+      alb:
+        condition: service_started
+
   va:
     depends_on:
       alb:
         condition: service_started
     build:
-      context: .
       target: va-base
-      args:
-        - NODE_VERSION
-    # run lein for local development to get hot reload
     command: ./local_entrypoint.sh
     ports:
       - "127.0.0.1:7999:7999"
@@ -60,3 +88,11 @@ volumes:
 networks:
   default:
     name: valtionavustus_local-dev
+
+configs:
+  create-alb:
+    content: >-
+      curl -sS --fail-with-body
+      --data 'Action=CreateStack&Version=2010-05-15&StackName=local'
+      --data-urlencode TemplateBody@/floci-alb.yml
+      http://localhost:4566/
