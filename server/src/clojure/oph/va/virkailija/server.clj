@@ -122,6 +122,12 @@
                  :on-error (fn [request _]
                              (redirect-to-login request))}]})))
 
+(defn- wrap-test-backend-header [handler]
+  (if-let [hostname (when (get-in config [:test-apis :enabled?]) (System/getenv "HOSTNAME"))]
+    (fn [request]
+      (assoc-in (handler request) [:headers "X-VA-Backend"] hostname))
+    handler))
+
 (defn start-virkailija-server [{:keys [host port auto-reload? without-authentication?]}]
   (let [defaults (-> site-defaults
                      (assoc-in [:security :anti-forgery] false)
@@ -151,6 +157,7 @@
                   (server/wrap-hsts-when-enabled h)
                   (server/wrap-x-robots-tag h)
                   (wrap-not-modified h)
+                  (wrap-test-backend-header h)
                   (if auto-reload?
                     (wrap-reload h {:dirs ["server/src"]})
                     h))
