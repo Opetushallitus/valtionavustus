@@ -2,7 +2,12 @@ import { Page, test, expect } from '@playwright/test'
 import { dummyPdfPath, VIRKAILIJA_URL } from '../../utils/constants'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import moment from 'moment'
-import { Email, getLahetaLoppuselvityspyynnotEmails, lastOrFail } from '../../utils/emails'
+import {
+  Email,
+  getLahetaLoppuselvityspyynnotEmails,
+  lastOrFail,
+  moveEmailsToYesterday,
+} from '../../utils/emails'
 import { expectToBeDefined } from '../../utils/util'
 import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
 import { selvitysTest } from '../../fixtures/selvitysTest'
@@ -41,14 +46,12 @@ async function expectNotificationsSentAfterLahetaLoppuselvityspyynnot(
   page: Page,
   avustushakuID: number
 ): Promise<Email[]> {
-  const emailsBefore = await getLahetaLoppuselvityspyynnotEmails(avustushakuID)
   await sendLahetaLoppuselvityspyynnotNotifications(page)
-  const emailsAfter = await getLahetaLoppuselvityspyynnotEmails(avustushakuID)
-  expect(
-    emailsAfter.length,
-    'Should have sent some Lähetä loppuselvityspyynnöt emails'
-  ).toBeGreaterThan(emailsBefore.length)
-  return emailsAfter
+  const emails = await getLahetaLoppuselvityspyynnotEmails(avustushakuID)
+  expect(emails.length, 'Should have sent some Lähetä loppuselvityspyynnöt emails').toBeGreaterThan(
+    0
+  )
+  return emails
 }
 
 async function expectNotificationsNotSentAfterLahetaLoppuselvityspyynnot(
@@ -80,6 +83,7 @@ notifyTest.describe(
         expect(loppuselvitysDateSet)
         await expectNotificationsSentAfterLahetaLoppuselvityspyynnot(page, avustushakuID)
         await sendLoppuselvitysEmails(page, avustushakuID)
+        await moveEmailsToYesterday(page.request, 'laheta-loppuselvityspyynnot')
         await expectNotificationsNotSentAfterLahetaLoppuselvityspyynnot(page, avustushakuID)
       }
     )
@@ -160,6 +164,7 @@ Ongelmatilanteissa saat apua osoitteesta: va-tuki@oph.fi
       })
       await test.step('notification is not sent again if loppupäätös is sent', async () => {
         await sendLoppuselvitysEmails(page, avustushakuID)
+        await moveEmailsToYesterday(page.request, 'laheta-loppuselvityspyynnot')
         await sendLahetaLoppuselvityspyynnotNotifications(page)
         const emailsAfterSendingLoppuselvitys =
           await getLahetaLoppuselvityspyynnotEmails(avustushakuID)

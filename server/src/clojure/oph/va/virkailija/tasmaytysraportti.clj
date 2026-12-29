@@ -68,7 +68,7 @@
   (let [res (first (query "
   SELECT EXISTS
     (SELECT 1
-       FROM virkailija.email_event
+       FROM virkailija.email
        WHERE email_type = 'kuukausittainen-tasmaytysraportti'
          AND created_at >= DATE_TRUNC('month', CURRENT_DATE)
          AND created_at < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month');" []))]

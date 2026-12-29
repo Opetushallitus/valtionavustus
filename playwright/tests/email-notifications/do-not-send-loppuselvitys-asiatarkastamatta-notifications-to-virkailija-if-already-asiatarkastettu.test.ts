@@ -2,7 +2,7 @@ import { APIRequestContext, expect } from '@playwright/test'
 
 import { VIRKAILIJA_URL } from '../../utils/constants'
 
-import { getLoppuselvitysAsiatarkastamattaEmails } from '../../utils/emails'
+import { getLoppuselvitysAsiatarkastamattaEmails, moveEmailsToYesterday } from '../../utils/emails'
 import { selvitysTest as test } from '../../fixtures/selvitysTest'
 
 const sendLoppuselvitysAsiatarkastamattaNotifications = (request: APIRequestContext) =>
@@ -18,6 +18,7 @@ test('loppuselvitys-asiatarkastamatta notification is not sent to virkailija if 
   const oldEmailCount = oldEmails.filter((e) =>
     e['to-address'].includes('santeri.horttanainen@reaktor.com')
   ).length
+  await moveEmailsToYesterday(request, 'loppuselvitys-asiatarkastamatta')
   await sendLoppuselvitysAsiatarkastamattaNotifications(request)
 
   const allEmails = await getLoppuselvitysAsiatarkastamattaEmails(avustushakuID)

@@ -2,7 +2,11 @@ import { APIRequestContext, expect } from '@playwright/test'
 
 import { VIRKAILIJA_URL } from '../../utils/constants'
 
-import { Email, getLoppuselvitysAsiatarkastamattaEmails } from '../../utils/emails'
+import {
+  Email,
+  getLoppuselvitysAsiatarkastamattaEmails,
+  moveEmailsToYesterday,
+} from '../../utils/emails'
 import { selvitysTest as test } from '../../fixtures/selvitysTest'
 
 const sendLoppuselvitysAsiatarkastamattaNotifications = (request: APIRequestContext) =>
@@ -83,6 +87,7 @@ test('loppuselvitys-asiatarkastamatta notification is sent to virkailija when lo
   await expect
     .poll(
       async () => {
+        await moveEmailsToYesterday(request, 'loppuselvitys-asiatarkastamatta')
         await sendLoppuselvitysAsiatarkastamattaNotifications(request)
         newEmails = (await getLoppuselvitysAsiatarkastamattaEmails(avustushakuID)).filter(
           (email) => !oldEmailIds.has(email.id)

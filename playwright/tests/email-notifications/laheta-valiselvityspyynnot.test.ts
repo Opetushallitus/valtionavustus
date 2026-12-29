@@ -4,7 +4,11 @@ import moment from 'moment'
 import { VIRKAILIJA_URL } from '../../utils/constants'
 import { HakujenHallintaPage } from '../../pages/virkailija/hakujen-hallinta/hakujenHallintaPage'
 import { HakemustenArviointiPage } from '../../pages/virkailija/hakemusten-arviointi/hakemustenArviointiPage'
-import { getLahetaValiselvityspyynnotEmails } from '../../utils/emails'
+import {
+  getLahetaValiselvityspyynnotEmails,
+  lastOrFail,
+  moveEmailsToYesterday,
+} from '../../utils/emails'
 import { expectToBeDefined } from '../../utils/util'
 import { selvitysTest } from '../../fixtures/selvitysTest'
 import { PaatosPage } from '../../pages/virkailija/hakujen-hallinta/PaatosPage'
@@ -59,16 +63,18 @@ selvitysTest.describe('Lähetä väliselvityspyynnöt notifications', () => {
 
   selvitysTest(
     'Lähetä väliselvityspyynnöt notifications are send 6 months before valiselvitys deadline',
-    async ({ page, avustushakuID, acceptedHakemus }) => {
+    async ({ page, avustushakuID, acceptedHakemus, hakuProps }) => {
       expectToBeDefined(acceptedHakemus)
       const valiselvitysdate = moment().add(6, 'months').format('DD.MM.YYYY')
       await setValiselvitysDate(page, avustushakuID, valiselvitysdate)
 
-      const emailsBefore = await getLahetaValiselvityspyynnotEmails(avustushakuID)
       await sendLahetaValiselvityspyynnotNotifications(page)
 
-      const emailsAfter = await getLahetaValiselvityspyynnotEmails(avustushakuID)
-      expect(emailsAfter.length).toBeGreaterThan(emailsBefore.length)
+      await expectValiselvityspyynnotReminder(
+        avustushakuID,
+        hakuProps.avustushakuName,
+        valiselvitysdate
+      )
     }
   )
 
@@ -81,11 +87,12 @@ selvitysTest.describe('Lähetä väliselvityspyynnöt notifications', () => {
       page,
       ukotettuValmistelija,
       projektikoodi,
+      hakuProps,
     }) => {
       expectToBeDefined(closedAvustushaku)
+      const valiselvitysdate = moment().add(5, 'months').format('DD.MM.YYYY')
 
       await test.step('ensure notifications are not send before paatos has been send', async () => {
-        const valiselvitysdate = moment().add(5, 'months').format('DD.MM.YYYY')
         await setValiselvitysDate(page, avustushakuID, valiselvitysdate)
 
         const emailsBefore = await getLahetaValiselvityspyynnotEmails(avustushakuID)
@@ -119,11 +126,13 @@ selvitysTest.describe('Lähetä väliselvityspyynnöt notifications', () => {
         await paatosPage.sendPaatos()
       })
 
-      const emailsBefore = await getLahetaValiselvityspyynnotEmails(avustushakuID)
       await sendLahetaValiselvityspyynnotNotifications(page)
 
-      const emailsAfter = await getLahetaValiselvityspyynnotEmails(avustushakuID)
-      expect(emailsAfter.length).toBeGreaterThan(emailsBefore.length)
+      await expectValiselvityspyynnotReminder(
+        avustushakuID,
+        hakuProps.avustushakuName,
+        valiselvitysdate
+      )
     }
   )
 
@@ -146,18 +155,21 @@ selvitysTest.describe('Lähetä väliselvityspyynnöt notifications', () => {
 
   selvitysTest(
     'Lähetä väliselvityspyynnöt notifications are sent until väliselvityspyynnöt have been sent',
-    async ({ page, avustushakuID, acceptedHakemus }) => {
+    async ({ page, avustushakuID, acceptedHakemus, hakuProps }) => {
       expectToBeDefined(acceptedHakemus)
       const valiselvitysdate = moment().add(6, 'months').format('DD.MM.YYYY')
       await setValiselvitysDate(page, avustushakuID, valiselvitysdate)
 
-      const emailsBefore = await getLahetaValiselvityspyynnotEmails(avustushakuID)
       await sendLahetaValiselvityspyynnotNotifications(page)
 
-      const emailsAfter = await getLahetaValiselvityspyynnotEmails(avustushakuID)
-      expect(emailsAfter.length).toBeGreaterThan(emailsBefore.length)
+      await expectValiselvityspyynnotReminder(
+        avustushakuID,
+        hakuProps.avustushakuName,
+        valiselvitysdate
+      )
 
       const emailsBefore2 = await getLahetaValiselvityspyynnotEmails(avustushakuID)
+      await moveEmailsToYesterday(page.request, 'laheta-valiselvityspyynnot')
       await sendLahetaValiselvityspyynnotNotifications(page)
 
       const emailsAfter2 = await getLahetaValiselvityspyynnotEmails(avustushakuID)
@@ -173,6 +185,7 @@ selvitysTest.describe('Lähetä väliselvityspyynnöt notifications', () => {
       ])
 
       const emailsBefore3 = await getLahetaValiselvityspyynnotEmails(avustushakuID)
+      await moveEmailsToYesterday(page.request, 'laheta-valiselvityspyynnot')
       await sendLahetaValiselvityspyynnotNotifications(page)
 
       const emailsAfter3 = await getLahetaValiselvityspyynnotEmails(avustushakuID)
@@ -189,4 +202,29 @@ const sendLahetaValiselvityspyynnotNotifications = (page: Page) =>
 async function setValiselvitysDate(page: Page, avustushakuID: number, value: string) {
   const paatosPage = PaatosPage(page)
   await paatosPage.editPaatos(avustushakuID, () => paatosPage.setValiselvitysDate(value))
+}
+
+async function expectValiselvityspyynnotReminder(
+  avustushakuID: number,
+  avustushakuName: string,
+  valiselvitysDeadline: string
+) {
+  const emails = await getLahetaValiselvityspyynnotEmails(avustushakuID)
+  const email = lastOrFail(emails)
+  expect(email['to-address']).toHaveLength(2)
+  expect(email['to-address']).toContain('santeri.horttanainen@reaktor.com')
+  expect(email['to-address']).toContain('viivi.virkailja@exmaple.com')
+  expect(email.subject).toEqual('Muistutus väliselvityspyyntöjen lähettämisestä')
+  expect(email.formatted).toEqual(`Hyvä vastaanottaja,
+
+valtionavustuksen ${avustushakuName} väliselvitysten palautuksen määräaika on ${valiselvitysDeadline}.
+
+Laatikaa vastuuvalmistelijan johdolla väliselvityslomake ja lähettäkää selvityspyynnöt avustuksen saajille mahdollisimman pian.
+
+Ohjeet väliselvityslomakkeen laatimiseksi ja selvityspyyntöjen lähettämiseksi löytyvät: https://intra.oph.fi/pages/viewpage.action?pageId=99516848
+
+Huomatkaa, että valtionavustusjärjestelmä lähettää automaattisesti muistutusviestin väliselvityksen palauttamisesta kaikille niille avustuksen saajille, jotka eivät ole lähettäneet väliselvitystä käsiteltäväksi viimeistään kaksi viikkoa ennen palautuksen määräpäivää.
+
+Ongelmatilanteissa saat apua osoitteesta: va-tuki@oph.fi
+`)
 }

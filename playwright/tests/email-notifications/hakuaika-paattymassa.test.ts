@@ -60,6 +60,12 @@ hakemus lähetettävä käsiteltäväksi ennen hakuajan päättymistä. Määrä
 Pääsette viimeistelemään hakemuksenne tästä: ${filledHakemus.hakemusUrl}
 
 Mikäli olette päättäneet jättää hakemuksen lähettämättä, on tämä viesti aiheeton.`)
+
+          await hakuaikaPaattymassaTest.step('is not sent again on the same day', async () => {
+            await sendHakuaikaPaattymassaNotifications(page)
+            const emailsAfterSecondRun = await getHakuaikaPaattymassaEmails(avustushakuID)
+            expect(emailsAfterSecondRun).toHaveLength(1)
+          })
         }
       )
 

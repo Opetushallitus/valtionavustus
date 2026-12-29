@@ -1,10 +1,16 @@
 (ns oph.va.virkailija.virkailija-notifications
   (:require [clojure.tools.logging :as log]
+            [oph.common.email :as common-email]
             [oph.soresu.common.db :refer [query]]
             [oph.va.hakija.api :as hakija-api]
             [oph.va.hakija.jotpa :refer [is-jotpa-avustushaku]]
             [oph.va.virkailija.email :as email]
             [oph.va.virkailija.tasmaytysraportti :as tasmaytysraportti]))
+
+;; Two instances can run the same job one after the other. The later run sends only what is still unsent.
+(defn- remove-saved-today [email-type saved-key notification-key notifications]
+  (let [saved-today (set (map saved-key (common-email/get-emails-saved-today email-type)))]
+    (remove (comp saved-today notification-key) notifications)))
 
 (defn- get-loppuselvitys-asiatarkastamatta []
   (query "SELECT h.avustushaku as avustushaku_id, count(h.id) as hakemus_count, r.email
@@ -33,7 +39,8 @@
          []))
 
 (defn send-loppuselvitys-asiatarkastamatta-notifications []
-  (let [rows    (get-loppuselvitys-asiatarkastamatta)
+  (let [rows    (remove-saved-today :loppuselvitys-asiatarkastamatta :to (comp vector :email)
+                                    (get-loppuselvitys-asiatarkastamatta))
         grouped (group-by :email rows)]
     (doseq [keyval grouped]
       (email/send-loppuselvitys-asiatarkastamatta [(key keyval)] (val keyval)))))
@@ -47,11 +54,13 @@
 
 (defn send-loppuselvitys-taloustarkastamatta-notifications []
   (let [loppuselvitys-list (get-loppuselvitys-taloustarkastamatta)]
-    (when (>= (count loppuselvitys-list) 1)
+    (when (and (>= (count loppuselvitys-list) 1)
+               (empty? (common-email/get-emails-saved-today :loppuselvitys-taloustarkastamatta)))
       (email/send-loppuselvitys-taloustarkastamatta loppuselvitys-list))))
 
 (defn send-hakuaika-paattymassa-notifications []
-  (let [hakemukset-list (get-hakuaika-paattymassa-haut)
+  (let [hakemukset-list (remove-saved-today :hakuaika-paattymassa :hakemus-id :id
+                                            (get-hakuaika-paattymassa-haut))
         hakemukset-paattymassa-count (count hakemukset-list)]
     (when (>= hakemukset-paattymassa-count 1)
       (log/info "sending email to" hakemukset-paattymassa-count " contacts")
@@ -95,7 +104,8 @@
          " []))
 
 (defn send-hakuaika-paattynyt-notifications []
-  (let [notifications (get-avustushaut-ended-yesterday)]
+  (let [notifications (remove-saved-today :hakuaika-paattynyt :avustushaku-id :avustushaku-id
+                                          (get-avustushaut-ended-yesterday))]
     (when (>= (count notifications) 1)
       (log/info "Sending" (count notifications) "hakuaika-päättynyt notifications")
       (doseq [n notifications]
@@ -113,7 +123,8 @@
          []))
 
 (defn send-valiselvitys-tarkastamatta-notifications []
-  (let [rows    (get-valiselvitys-tarkastamatta)
+  (let [rows    (remove-saved-today :valiselvitys-tarkastamatta :to (comp vector :email)
+                                    (get-valiselvitys-tarkastamatta))
         grouped (group-by :email rows)]
     (doseq [keyval grouped]
       (email/send-valiselvitys-tarkastamatta [(key keyval)] (val keyval)))))
@@ -145,7 +156,10 @@
          []))
 
 (defn send-muutoshakemuksia-kasittelematta-notifications []
-  (let [notifications (get-muutoshakemuksia-kasittelematta)]
+  (let [notifications (remove-saved-today :muutoshakemuksia-kasittelematta
+                                          (juxt :avustushaku-id :to)
+                                          (juxt :avustushaku-id (comp vector :to))
+                                          (get-muutoshakemuksia-kasittelematta))]
     (doseq [notification notifications]
       (email/send-muutoshakemuksia-kasittelematta notification))))
 
@@ -195,7 +209,7 @@
                 AND tyyppi = 'loppuselvitys-notification'
             )
             AND NOT EXISTS (
-              SELECT * FROM email_event e
+              SELECT * FROM email e
               WHERE e.hakemus_id = h.hakemus_id
                 AND e.email_type = 'loppuselvitys-palauttamatta'
             )"
@@ -235,7 +249,7 @@
                 AND tyyppi = 'valiselvitys-notification'
             )
             AND NOT EXISTS (
-              SELECT * FROM email_event e
+              SELECT * FROM email e
               WHERE e.hakemus_id = h.hakemus_id
                 AND e.email_type = 'valiselvitys-palauttamatta'
             )"
@@ -279,20 +293,22 @@
          [tapahtumaloki-tyyppi notify-before-deadline]))
 
 (defn send-laheta-valiselvityspyynnot-notifications []
-  (let [notifications (get-laheta-selvityspyynnot {:date-field "valiselvitysdate"
-                                                   :status-field "status_valiselvitys"
-                                                   :tapahtumaloki-tyyppi "valiselvitys-notification"
-                                                   :notify-before-deadline "6 month"})]
+  (let [notifications (remove-saved-today :laheta-valiselvityspyynnot :avustushaku-id :avustushaku-id
+                                          (get-laheta-selvityspyynnot {:date-field "valiselvitysdate"
+                                                                       :status-field "status_valiselvitys"
+                                                                       :tapahtumaloki-tyyppi "valiselvitys-notification"
+                                                                       :notify-before-deadline "6 month"}))]
     (when (>= (count notifications) 1)
       (log/info "Sending" (count notifications) "laheta-valiselvityspyynnot notifications")
       (doseq [notification notifications]
         (email/send-laheta-valiselvityspyynnot notification)))))
 
 (defn send-laheta-loppuselvityspyynnot-notifications []
-  (let [notifications (get-laheta-selvityspyynnot {:date-field "loppuselvitysdate"
-                                                   :status-field "status_loppuselvitys"
-                                                   :tapahtumaloki-tyyppi "loppuselvitys-notification"
-                                                   :notify-before-deadline "8 month"})]
+  (let [notifications (remove-saved-today :laheta-loppuselvityspyynnot :avustushaku-id :avustushaku-id
+                                          (get-laheta-selvityspyynnot {:date-field "loppuselvitysdate"
+                                                                       :status-field "status_loppuselvitys"
+                                                                       :tapahtumaloki-tyyppi "loppuselvitys-notification"
+                                                                       :notify-before-deadline "8 month"}))]
     (when (>= (count notifications) 1)
       (log/info "Sending" (count notifications) "laheta-loppuselvityspyynnot notifications")
       (doseq [notification notifications]

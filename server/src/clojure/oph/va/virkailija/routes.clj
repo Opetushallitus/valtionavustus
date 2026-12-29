@@ -262,6 +262,11 @@
     DELETE FROM virkailija.email WHERE sender = 's'
   " []))
 
+(defn move-emails-to-yesterday [email-type]
+  (execute! "UPDATE virkailija.email SET created_at = created_at - interval '1 day'
+             WHERE email_type = ?::virkailija.email_type AND created_at >= current_date"
+            [email-type]))
+
 (compojure-api/defroutes test-api-routes
   (compojure-api/POST "/set-fake-identity/:identity" []
     :path-params [identity :- s/Str]
@@ -576,6 +581,11 @@
   (compojure-api/POST "/email/delete-generated-emails-and-events" []
     :summary "Delete all emails and events that were generated from generate-emails"
     (ok (delete-generated-emails-and-events)))
+
+  (compojure-api/POST "/email/move-to-yesterday" []
+    :body [body {:email-type s/Str}]
+    :summary "Make today's emails of the type look like they were saved yesterday"
+    (ok (move-emails-to-yesterday (:email-type body))))
 
   (compojure-api/POST "/email/retry-to-send-email" []
     :summary "Retry to send failed email"

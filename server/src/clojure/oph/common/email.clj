@@ -332,3 +332,10 @@
                 (log/warn e "Failed to send email:" email-id))))
         email-id)
       (throw (ex-info "Email not valid" (s/explain-data :email/message email))))))
+
+(defn get-emails-saved-today [email-type]
+  (query "SELECT avustushaku_id, hakemus_id, to_address AS to
+          FROM virkailija.email
+          WHERE email_type = ?::virkailija.email_type
+            AND created_at >= current_date"
+         [(name email-type)]))

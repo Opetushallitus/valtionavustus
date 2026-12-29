@@ -9,6 +9,7 @@ import {
   getValiselvitysSubmittedNotificationEmails,
   getValiselvitysTarkastamattaEmails,
   lastOrFail,
+  moveEmailsToYesterday,
   waitUntilMinEmails,
 } from '../../utils/emails'
 import { HAKIJA_URL, VIRKAILIJA_URL } from '../../utils/constants'
@@ -169,6 +170,7 @@ Kun selvitys on käsitelty, ilmoitetaan siitä sähköpostitse avustuksen saajan
       }
 
       await test.step('valmistelija gets a reminder about tarkastamaton väliselvitys', async () => {
+        await moveEmailsToYesterday(page.request, 'valiselvitys-tarkastamatta')
         await sendTarkastamattaNotifications()
         const emails = await waitUntilMinEmails(
           getValiselvitysTarkastamattaEmails,
@@ -235,6 +237,7 @@ Kun selvitys on käsitelty, ilmoitetaan siitä sähköpostitse avustuksen saajan
       })
 
       await test.step('valmistelija gets no reminder about hyväksytty väliselvitys', async () => {
+        await moveEmailsToYesterday(page.request, 'valiselvitys-tarkastamatta')
         await sendTarkastamattaNotifications()
         const emails = await getValiselvitysTarkastamattaEmails(avustushakuID)
         expect(emails).toHaveLength(1)

@@ -9,6 +9,7 @@ import {
   getMuutoshakemuksetKasittelemattaEmails,
   getValmistelijaEmails,
   lastOrFail,
+  moveEmailsToYesterday,
   waitUntilMinEmails,
 } from '../../utils/emails'
 import { waitForNewTab } from '../../utils/util'
@@ -202,6 +203,19 @@ test('When muutoshakemus enabled haku has been published, a hakemus has been sub
     await page.goto(expectedArviointiLink)
   })
 
+  await test.step('the reminder is not sent again on the same day', async () => {
+    const emailsBefore = await getMuutoshakemuksetKasittelemattaEmails(
+      ukotettuValmistelijaEmail,
+      avustushakuID
+    )
+    await sendMuutoshakemuksiaKasittelemattaNotifications(page.request)
+    const emailsAfter = await getMuutoshakemuksetKasittelemattaEmails(
+      ukotettuValmistelijaEmail,
+      avustushakuID
+    )
+    expect(emailsAfter).toEqual(emailsBefore)
+  })
+
   await test.step('expect excel to new info', async () => {
     const workbook = await hakemustenArviointiPage.getLataaExcel()
     expectYhteyshenkiloColumns(workbook, {
@@ -286,6 +300,7 @@ test('When muutoshakemus enabled haku has been published, a hakemus has been sub
     })
 
     await test.step('ukotettu valmistelija no longer gets notification for this avustushaku', async () => {
+      await moveEmailsToYesterday(page.request, 'muutoshakemuksia-kasittelematta')
       await sendMuutoshakemuksiaKasittelemattaNotifications(page.request)
       const emailsAfterSending = await getMuutoshakemuksetKasittelemattaEmails(
         ukotettuValmistelijaEmail,

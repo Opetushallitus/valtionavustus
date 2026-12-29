@@ -1,3 +1,4 @@
+import { APIRequestContext } from '@playwright/test'
 import * as yup from 'yup'
 import { VIRKAILIJA_URL } from './constants'
 import { log, expectToBeDefined } from './util'
@@ -186,6 +187,14 @@ export async function getLiiteBytes(fileName: string): Promise<Buffer> {
     throw new Error(`Failed to fetch liite ${fileName}: ${response.status}`)
   }
   return Buffer.from(await response.arrayBuffer())
+}
+
+// The reminder jobs skip what they have already sent today
+export async function moveEmailsToYesterday(request: APIRequestContext, emailType: string) {
+  await request.post(`${VIRKAILIJA_URL}/api/test/email/move-to-yesterday`, {
+    data: { 'email-type': emailType },
+    failOnStatusCode: true,
+  })
 }
 
 async function sleep(ms: number) {
