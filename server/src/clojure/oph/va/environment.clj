@@ -5,6 +5,10 @@
 (defn virkailija-url []
   (-> config :server :virkailija-url))
 
+(defn opintopolku-browser-url []
+  (let [{:keys [browser-url url]} (:opintopolku config)]
+    (or browser-url url)))
+
 (defn- get-notice []
   (-> (db/query "select notice from environment where id = 1" {})
       first
@@ -24,7 +28,7 @@
          :application-change {:refuse-enabled? true}
          :dont-send-loppuselvityspyynto-to-virkailija (:dont-send-loppuselvityspyynto-to-virkailija config)}
         opintopolku (:opintopolku config)]
-    (if-let [opintopolku-url (:url opintopolku)]
+    (if-let [opintopolku-url (opintopolku-browser-url)]
       (assoc common-environment :opintopolku {:url opintopolku-url
                                               :permission-request (:permission-request opintopolku)})
       common-environment)))

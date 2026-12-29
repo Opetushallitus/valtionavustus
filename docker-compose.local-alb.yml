@@ -1,4 +1,12 @@
 services:
+  cas:
+    extends:
+      file: docker-compose-playwright-multiple-backends.yml
+      service: cas
+    environment:
+      CAS_SERVER_NAME: http://127.0.0.1:42080
+      CAS_SERVER_PREFIX: http://127.0.0.1:42080/cas
+
   alb:
     image: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
     ports:

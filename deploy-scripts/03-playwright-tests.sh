@@ -50,6 +50,7 @@ function main {
   --env API_MOCK_URL=http://api-mock:8080\
   --env FAKESMTP_URL=http://fakesmtp:8025\
   --env PLAYWRIGHT_CAS=true \
+  --env PLAYWRIGHT_MULTIPLE_BACKENDS=true \
   --env HEADLESS=true \
   --env PLAYWRIGHT_WORKERS="${PLAYWRIGHT_WORKERS:-5}"\
   --env PLAYWRIGHT_RETRIES=2\

@@ -9,9 +9,9 @@ services:
       SERVER_SSL_ENABLED: 'false'
       SERVER_PORT: '8080'
       JVM_MEM_OPTS: '-Xms128m -Xmx512m'
+      CAS_SERVER_NAME: http://api-mock:8080
+      CAS_SERVER_PREFIX: http://api-mock:8080/cas
     command:
-      - --cas.server.name=http://api-mock:8080
-      - --cas.server.prefix=http://api-mock:8080/cas
       - --cas.tgc.secure=false
       - --cas.tgc.same-site-policy=Lax
       - --cas.http-client.allow-local-urls=true

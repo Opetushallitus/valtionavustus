@@ -1,0 +1,8 @@
+{
+  "@class": "org.apereo.cas.services.CasRegisteredService",
+  "serviceId": "^http://127[.]0[.]0[.]1:8081/login/cas$",
+  "id": 3,
+  "name": "Valtionavustus local",
+  "logoutType": "BACK_CHANNEL",
+  "logoutUrl": "http://alb:8081/login/cas"
+}
