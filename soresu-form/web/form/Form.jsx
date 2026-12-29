@@ -59,7 +59,6 @@ export default class Form extends React.Component {
           disabled: fieldDisabled,
           renderingParameters: renderingParameters,
           allAttachments: state.saveStatus.attachments,
-          attachmentUploadsInProgress: state.saveStatus.attachmentUploadsInProgress,
         })
 
         if (field.fieldClass === 'formField' || field.fieldClass === 'button') {
