@@ -7,10 +7,11 @@ source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/../scripts/common-func
 # shellcheck source=./deploy-functions.sh
 source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/deploy-functions.sh"
 
+export COMPOSE_PROFILES=multiple-backends
 trap clean EXIT
 
 readonly RESULTS_DIR="$repo/playwright-results"
-compose="docker-compose -f docker-compose.yml -f docker-compose-playwright-multiple-backends.yml"
+compose="docker-compose -f docker-compose.yml -f docker-compose-playwright.yml"
 readonly PLAYWRIGHT_NETWORK="valtionavustus-playwright_default"
 
 function clean {

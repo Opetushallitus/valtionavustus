@@ -1,7 +1,7 @@
 services:
   cas:
     extends:
-      file: docker-compose-playwright-multiple-backends.yml
+      file: docker-compose-playwright.yml
       service: cas
     environment:
       CAS_SERVER_NAME: http://127.0.0.1:42080
@@ -23,6 +23,5 @@ configs:
     content: >-
       curl -sS --fail-with-body
       --data 'Action=CreateStack&Version=2010-05-15&StackName=local'
-      --data 'Parameters.member.1.ParameterKey=LocalDevelopment&Parameters.member.1.ParameterValue=true'
       --data-urlencode TemplateBody@/floci-alb.yml
       http://localhost:4566/

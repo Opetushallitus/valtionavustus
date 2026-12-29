@@ -4,10 +4,17 @@ set -o errexit -o nounset -o pipefail
 source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/common-functions.sh"
 
 export REVISION=${revision}
+export COMPOSE_PROFILES=single-backend
+# Keep the packaged server separate from the local hot-reload image.
+export VA_SERVER_IMAGE=valtionavustus-playwright:local
 
 compose="docker-compose -f docker-compose.yml -f docker-compose-playwright.yml"
 
 function cleanup {
+  local -r status=$?
+  if [[ "$status" -ne 0 ]]; then
+    $compose logs --tail 80 va va-1 cas || true
+  fi
   echo "Cleaning up..."
   $compose down
 }
@@ -18,29 +25,10 @@ echo "Building playwright Docker image..."
 docker build -t playwright-image -f Dockerfile.playwright-test-runner --build-arg "PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}" .
 
 echo "Building VA service image..."
-$compose build va
+$compose build va-1
 
 echo "Starting services..."
-$compose up -d va
-
-echo "Waiting for VA service to be healthy (this may take up to 2 minutes)..."
-timeout=120
-elapsed=0
-while [ $elapsed -lt $timeout ]; do
-  if $compose ps va | grep -q "healthy"; then
-    echo "VA service is healthy!"
-    break
-  fi
-  echo "Waiting... ($elapsed/$timeout seconds)"
-  sleep 5
-  elapsed=$((elapsed + 5))
-done
-
-if [ $elapsed -ge $timeout ]; then
-  echo "Error: VA service did not become healthy within $timeout seconds"
-  $compose logs va
-  exit 1
-fi
+$compose up --no-build --wait --wait-timeout 180 va
 
 echo "Updating snapshots in Linux container..."
 echo "Running snapshot tests only:"
@@ -57,7 +45,9 @@ docker run --rm --network valtionavustus-playwright_default \
   --env TZ='Europe/Helsinki' \
   --env VIRKAILIJA_HOSTNAME=va \
   --env HAKIJA_HOSTNAME=va \
-  --env PLAYWRIGHT_CAS=false \
+  --env API_MOCK_URL=http://api-mock:8080 \
+  --env FAKESMTP_URL=http://fakesmtp:8025 \
+  --env PLAYWRIGHT_CAS=true \
   --env HEADLESS=true \
   --entrypoint /usr/bin/npx \
   playwright-image \
@@ -69,10 +59,6 @@ docker run --rm --network valtionavustus-playwright_default \
   "$@" \
   --config=playwright/playwright.config.ts \
   --project=Default \
-  --update-snapshots || {
-    echo "Error: Playwright snapshot update failed"
-    echo "Check logs above for details"
-    exit 1
-  }
+  --update-snapshots
 
 echo "Done! Linux snapshots updated."

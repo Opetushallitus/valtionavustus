@@ -113,6 +113,13 @@ selaimen CAS-pyynnöt portista 42080 ja palauttaa Käyttöoikeuspalvelun ja
 Oppijanumerorekisterin testitiedot. Paikalliset Playwright-testit kirjautuvat
 automaattisesti. Kahden palvelimen istuntotestit ajetaan CI:ssä.
 
+Paikalliset testit käyttävät käynnissä olevaa kehitysympäristöä.
+Linux-kuvakaappausten päivitys (`task test:update-snapshots`) ja CI käyttävät
+[samaa Playwright-kokoonpanoa](docker-compose-playwright.yml). Päivitys
+käynnistää yhden VA-palvelimen (`va-1`). CI ottaa käyttöön myös toisen
+palvelimen (`va-2`) asetuksella `COMPOSE_PROFILES=multiple-backends`.
+Molemmissa tapauksissa Floci välittää pyynnöt osoitteista `va:8080` ja `va:8081`.
+
 ### Paikalliset palvelut
 
 Paikallisessa kehityksessä Flocin kuormantasaaja (ALB) ohjaa hakijan
