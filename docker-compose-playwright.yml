@@ -59,11 +59,7 @@ services:
     hostname: va-1
     environment:
       config: '/app/server/config/docker-compose-test.edn'
-      configsecrets: /playwright-cas.edn
       SERVER_COOKIE_KEY: 'VA-CI-COOKIE-KEY'
-    configs:
-      - source: playwright-cas
-        target: /playwright-cas.edn
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/api/healthcheck"]
       interval: 3s
@@ -81,11 +77,6 @@ services:
     ports: !reset []
 
 configs:
-  playwright-cas:
-    content: |
-      {:server {:without-authentication? false}
-       :opintopolku {:cas-service-username "va-service"
-                     :cas-service-password "test"}}
   create-alb:
     content: >-
       curl -sS --fail-with-body
