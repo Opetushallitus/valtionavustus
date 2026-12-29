@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 
 import { muutoshakemusTest } from '../../fixtures/muutoshakemusTest'
+import { waitForPendingChangesSaved } from '../../fixtures/selvitysTest'
 import avustushaku417LyhennettyHakulomake from './ophy-654-avustushaku-417.hakulomake.json'
 import avustushaku417Loppuselvityslomake from './ophy-654-avustushaku-417.loppuselvitys.json'
 import avustushaku417Valiselvityslomake from './ophy-654-avustushaku-417.valiselvitys.json'
@@ -17,6 +18,7 @@ muutoshakemusTest.use({
     await page.goto(hakemusUrl)
     const hakijaAvustusHakuPage = HakijaAvustusHakuPage(page)
     await hakijaAvustusHakuPage.fillApplication(answers, businessId)
+    await waitForPendingChangesSaved(page)
     await use({ hakemusUrl })
   },
 })
