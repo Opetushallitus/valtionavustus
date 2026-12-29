@@ -1,0 +1,7 @@
+{
+  "@class": "org.apereo.cas.services.CasRegisteredService",
+  "serviceId": "^http://va:8081/login/cas$",
+  "id": 1,
+  "name": "Valtionavustus Playwright",
+  "logoutType": "BACK_CHANNEL"
+}

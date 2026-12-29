@@ -1,3 +1,4 @@
+import { users } from './users'
 import { expect, test } from './baseTest'
 import moment from 'moment'
 
@@ -142,42 +143,8 @@ export const defaultValues = workerScopedDefaultValues.extend<DefaultValueFixtur
   ukotettuValmistelija: '_ valtionavustus',
   userCache: async ({ page }, use) => {
     await test.step('populate user cache', async () => {
-      const users = [
-        {
-          'person-oid': '1.2.246.562.24.15653262222',
-          'first-name': '_',
-          surname: 'valtionavustus',
-          email: 'santeri.horttanainen@reaktor.com',
-          lang: 'fi',
-          privileges: ['va-admin'],
-        },
-        {
-          'person-oid': '1.2.246.562.24.99000000001',
-          'first-name': 'Päivi',
-          surname: 'Pääkäyttäjä',
-          email: 'paivi.paakayttaja@example.com',
-          lang: 'fi',
-          privileges: ['va-admin'],
-        },
-        {
-          'person-oid': '1.2.246.562.24.99000000002',
-          'first-name': 'Viivi',
-          surname: 'Virkailija',
-          email: 'viivi.virkailja@exmaple.com',
-          lang: 'fi',
-          privileges: ['va-user'],
-        },
-        {
-          'person-oid': '1.2.246.562.24.99000000003',
-          'first-name': 'Jotpa',
-          surname: 'Käyttäjä',
-          email: 'jotpa.kayttaja@jotpa.fi',
-          lang: 'fi',
-          privileges: ['va-admin'],
-        },
-      ]
       const response = await page.request.post(`${VIRKAILIJA_URL}/api/test/user-cache`, {
-        data: users,
+        data: Object.values(users),
       })
       await expect(response).toBeOK()
     })

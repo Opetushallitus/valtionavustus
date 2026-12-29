@@ -1,6 +1,7 @@
 import { APIRequestContext } from '@playwright/test'
 import * as yup from 'yup'
 import { VIRKAILIJA_URL } from './constants'
+import { testRequest } from '../fixtures/authenticatedTest'
 import { log, expectToBeDefined } from './util'
 import { ObjectSchema } from 'yup'
 
@@ -23,10 +24,7 @@ const emailSchema = yup.object().shape({
 export const emailsSchema = yup.array().of(emailSchema.required()).defined()
 
 async function fetchJson(url: string): Promise<any> {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`Request to ${url} failed with status ${response.status}`)
-  }
+  const response = await testRequest().get(url, { failOnStatusCode: true })
   return response.json()
 }
 
@@ -174,19 +172,18 @@ export const getMuutoshakemuksetKasittelemattaEmails = async (
 
 // The excel endpoint streams attachment_contents regardless of file type
 export async function getEmailAttachmentBytes(emailId: number): Promise<Buffer> {
-  const response = await fetch(`${VIRKAILIJA_URL}/api/test/email/${emailId}/attachment/excel`)
-  if (!response.ok) {
-    throw new Error(`Failed to fetch attachment for email ${emailId}: ${response.status}`)
-  }
-  return Buffer.from(await response.arrayBuffer())
+  const response = await testRequest().get(
+    `${VIRKAILIJA_URL}/api/test/email/${emailId}/attachment/excel`,
+    { failOnStatusCode: true }
+  )
+  return response.body()
 }
 
 export async function getLiiteBytes(fileName: string): Promise<Buffer> {
-  const response = await fetch(`${VIRKAILIJA_URL}/liitteet/${fileName}`)
-  if (!response.ok) {
-    throw new Error(`Failed to fetch liite ${fileName}: ${response.status}`)
-  }
-  return Buffer.from(await response.arrayBuffer())
+  const response = await testRequest().get(`${VIRKAILIJA_URL}/liitteet/${fileName}`, {
+    failOnStatusCode: true,
+  })
+  return response.body()
 }
 
 // The reminder jobs skip what they have already sent today

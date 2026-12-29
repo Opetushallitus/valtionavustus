@@ -1,0 +1,15 @@
+{
+  "mappings": [
+    {
+      "request": { "urlPathPattern": "/cas/.*" },
+      "response": { "proxyBaseUrl": "http://cas:8080" }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/organisaatio-service/rest/organisaatio/[0-9]{7}-[0-9]"
+      },
+      "response": { "proxyBaseUrl": "https://virkailija.testiopintopolku.fi" }
+    }
+  ]
+}

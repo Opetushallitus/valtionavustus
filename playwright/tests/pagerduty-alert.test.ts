@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
-import { APIRequestContext, expect, test } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+import { expect, test } from '../fixtures/authenticatedTest'
 import * as yup from 'yup'
 import { API_MOCK_URL, VIRKAILIJA_URL } from '../utils/constants'
 
