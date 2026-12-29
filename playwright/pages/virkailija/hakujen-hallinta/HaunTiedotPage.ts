@@ -24,6 +24,9 @@ export const HaunTiedotPage = (page: Page) => {
       page.getByTestId(`projekti-valitsin-${code}`).locator('input'),
     dropdownForCode: (codeType: 'operational-unit' | 'project' | 'operation') =>
       page.getByTestId(`code-value-dropdown__${codeType}`),
+    selectedCode: (codeType: 'operational-unit' | 'project') =>
+      page.getByTestId(`singlevalue-${codeType}`),
+    codeOption: (code: string) => page.getByTestId(code),
     hakuAika: {
       start: page.locator('[name="hakuaika-start"]'),
       end: page.locator('[name="hakuaika-end"]'),
@@ -274,20 +277,6 @@ export const HaunTiedotPage = (page: Page) => {
     await common.waitForSave()
   }
 
-  async function getInputPlaceholderCodeStyles(
-    codeType: 'operational-unit' | 'project'
-  ): Promise<CSSStyleDeclaration> {
-    const locator = page.getByTestId(`singlevalue-${codeType}`)
-    await expect(locator).toBeVisible()
-    return locator.evaluate((e) => getComputedStyle(e))
-  }
-
-  async function getInputOptionCodeStyles(code: string): Promise<CSSStyleDeclaration> {
-    const codeLocator = page.getByTestId(code)
-    await expect(codeLocator).toBeVisible()
-    return await codeLocator.evaluate((e) => getComputedStyle(e))
-  }
-
   return {
     common,
     locators,
@@ -307,7 +296,5 @@ export const HaunTiedotPage = (page: Page) => {
     addValmistelija,
     addVastuuvalmistelija,
     addArvioija,
-    getInputOptionCodeStyles,
-    getInputPlaceholderCodeStyles,
   }
 }
