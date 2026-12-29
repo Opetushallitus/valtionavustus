@@ -31,9 +31,7 @@
  :db                                          {:database-name "va"
                                                :username      "va_application"
                                                :port-number   5432}
- :opintopolku                                 {:cas-login          "/cas/login?service="
-                                               :cas-logout         "/cas/logout?service="
-                                               :permission-request "/henkilo-ui/omattiedot"}
+ :opintopolku                                 {:permission-request "/henkilo-ui/omattiedot"}
  :koodisto                                    {:url "https://virkailija.opintopolku.fi:443/koodisto-service/rest/"}
  :tilastokeskus                               {:url "https://vastapuolitunnistaminen.stat.fi/api/v2/enterprises/"}
  :ui                                          {:show-environment? true

@@ -18,9 +18,7 @@
                                                                          :username         "demo"
                                                                          :password         "pass"}}
 
- :opintopolku                                 {:browser-url "http://127.0.0.1:42080"
-                                               :cas-service-username "va-service"
-                                               :cas-service-password "test"}
+ :opintopolku                                 {:browser-url "http://127.0.0.1:42080"}
  :va-users                                    {:use-cache? false}
  :api                                         {:restricted-routes? false}
  :db                                          {:database-name      "va-dev"
