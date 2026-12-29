@@ -6,11 +6,9 @@ import {
   Response,
   test,
 } from '@playwright/test'
-import { login, opintopolkuUrl, useCas } from '../fixtures/cas/session'
+import { login, opintopolkuUrl } from '../fixtures/cas/session'
 import { users } from '../fixtures/users'
 import { VIRKAILIJA_URL } from '../utils/constants'
-
-test.skip(!useCas, 'Requires Dockerized CAS and two virkailija backends behind the load balancer')
 
 const username = 'valtionavustus'
 const backends = ['va-1', 'va-2']

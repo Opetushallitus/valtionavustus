@@ -1,8 +1,6 @@
 (ns oph.va.virkailija.authentication
-  (:require [oph.soresu.common.config :refer [without-authentication?]]
-            [oph.va.virkailija.cas :as cas]
+  (:require [oph.va.virkailija.cas :as cas]
             [oph.va.virkailija.va-users :as va-users]
-            [oph.va.virkailija.fake-authentication :as fake-authentication]
             [oph.va.virkailija.session-store :as session-store]
             [oph.common.background-job-supervisor :as job-supervisor]
             [clojure.core.async :refer [>!! alts!! thread chan timeout]]
@@ -39,11 +37,6 @@
     (log/info "Virkailija login successful")
     {:cas-ticket cas-ticket :person-oid (:person-oid identity)}))
 
-(defn- get-identity [session]
-  (if (without-authentication?)
-    (fake-authentication/get-fake-identity session)
-    (session-store/get-identity session)))
-
 (defn get-request-identity [request]
   (force (::identity request)))
 
@@ -62,4 +55,4 @@
 (defn wrap-request-identity [handler]
   ;; Access rules and routes share one check. Public requests need no lookup.
   (fn [request]
-    (handler (assoc request ::identity (delay (get-identity (:session request)))))))
+    (handler (assoc request ::identity (delay (session-store/get-identity (:session request)))))))

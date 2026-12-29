@@ -2,7 +2,7 @@
   (:require [oph.va.hakija.server :refer [start-hakija-server]]
             [oph.va.virkailija.server :refer [start-virkailija-server]]
             [clojure.tools.logging :as log]
-            [oph.soresu.common.config :refer [config without-authentication?]])
+            [oph.soresu.common.config :refer [config]])
   (:gen-class))
 
 (defn write-nrepl-port-file [port]
@@ -31,10 +31,9 @@
         virkailija-port (-> server-config :virkailija-port)]
     (when (:nrepl-enabled? config) (run-nrepl))
     (let [stop-hakija-server (start-hakija-server hakija-host hakija-port auto-reload?)
-          stop-virkailija-server (start-virkailija-server {:host                    virkailija-host
-                                                           :port                    virkailija-port
-                                                           :auto-reload?            auto-reload?
-                                                           :without-authentication? (without-authentication?)})]
+          stop-virkailija-server (start-virkailija-server {:host         virkailija-host
+                                                           :port         virkailija-port
+                                                           :auto-reload? auto-reload?})]
       ;; The servers share the database pool, and stopping virkailija closes it.
       (.addShutdownHook (Runtime/getRuntime) (Thread. (fn []
                                                         (stop-hakija-server)

@@ -3,7 +3,6 @@
                                                :enable-access-log?      true
                                                :enable-hsts?            true
                                                :enable-csp?             true
-                                               :without-authentication? false
                                                :hakija-host             "127.0.0.1"
                                                :hakija-port             8080
                                                :virkailija-host         "127.0.0.1"

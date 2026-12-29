@@ -14,7 +14,7 @@
             [oph.common.logging :as logging]
             [oph.common.server :as server]
             [oph.common.background-job-supervisor :as job-supervisor]
-            [oph.soresu.common.config :refer [config environment]]
+            [oph.soresu.common.config :refer [config]]
             [oph.soresu.common.db :as db]
             [oph.va.virkailija.authentication :as auth]
             [oph.va.virkailija.email :as email]
@@ -110,25 +110,13 @@
                  :on-error (fn [request _]
                              (redirect-to-login request))}]})))
 
-(defn- without-authentication [site]
-  (when (not (or (= environment "local") (= environment "test")))
-    (throw (Exception.
-            "Authentication is allowed only in local or test environments")))
-  (-> site
-      (buddy-middleware/wrap-authentication (buddy-session/session-backend))
-      (buddy-accessrules/wrap-access-rules
-       {:rules [{:pattern #".*"
-                 :handler any-access
-                 :on-error (fn [request _]
-                             (redirect-to-login request))}]})))
-
 (defn- wrap-test-backend-header [handler]
   (if-let [hostname (when (get-in config [:test-apis :enabled?]) (System/getenv "HOSTNAME"))]
     (fn [request]
       (assoc-in (handler request) [:headers "X-VA-Backend"] hostname))
     handler))
 
-(defn start-virkailija-server [{:keys [host port auto-reload? without-authentication?]}]
+(defn start-virkailija-server [{:keys [host port auto-reload?]}]
   (let [defaults (-> site-defaults
                      (assoc-in [:security :anti-forgery] false)
                      (assoc-in [:session :store]
@@ -140,12 +128,9 @@
                      (assoc-in [:session :cookie-attrs :same-site] :lax) ; required for CAS initiated redirection
                      (assoc-in [:session :cookie-attrs :secure]
                                (-> config :server :require-https?)))
-        authenticator (if without-authentication?
-                        without-authentication
-                        with-authentication)
         hakija-url (clojure.string/join "" (drop-last (-> config :server :url :fi)))
         handler (as-> #'all-routes h
-                  (authenticator h)
+                  (with-authentication h)
                   (auth/wrap-request-identity h)
                   (ring-session-timeout/wrap-absolute-session-timeout
                    h {:timeout (-> config :server :session-timeout-in-s)

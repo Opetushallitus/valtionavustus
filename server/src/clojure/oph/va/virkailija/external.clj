@@ -1,6 +1,6 @@
 (ns oph.va.virkailija.external
   (:require [compojure.api.sweet :as compojure-api]
-            [oph.soresu.common.config :refer [config without-authentication?]]
+            [oph.soresu.common.config :refer [config]]
             [oph.va.virkailija.cas :as cas]
             [oph.va.virkailija.external-data :as external-data]
             [oph.va.virkailija.schema :as schema]
@@ -19,8 +19,8 @@
     :return [schema/ExternalGrant]
     :summary ""
     (try
-      (if (or (without-authentication?) (and (some? ticket)
-                                             (cas/validate-service-ticket external-api-service-url ticket)))
+      (if (and (some? ticket)
+               (cas/validate-service-ticket external-api-service-url ticket))
         (response/ok (external-data/get-grants-for-year year))
         (response/unauthorized {:error "Unauthorized"}))
       (catch Exception e
@@ -33,8 +33,8 @@
     :return [schema/ExternalApplication]
     :summary ""
     (try
-      (if (or (without-authentication?) (and (some? ticket)
-                                             (cas/validate-service-ticket external-api-service-url ticket)))
+      (if (and (some? ticket)
+               (cas/validate-service-ticket external-api-service-url ticket))
         (response/ok (external-data/get-applications-by-grant-id avustushaku-id))
         (response/unauthorized {:error "Unauthorized"}))
       (catch Exception e

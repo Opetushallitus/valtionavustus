@@ -2,7 +2,6 @@ import { BrowserContext, expect } from '@playwright/test'
 import { API_MOCK_URL, VIRKAILIJA_URL } from '../../utils/constants'
 import type { Username } from '../users'
 
-export const useCas = process.env.PLAYWRIGHT_CAS !== 'false'
 export const opintopolkuUrl = API_MOCK_URL
 
 export async function switchCasUser(context: BrowserContext, username: Username) {

@@ -3,7 +3,6 @@
                                                :enable-access-log?      true
                                                :enable-hsts?            true
                                                :enable-csp?             true
-                                               :without-authentication? false
                                                :hakija-port             8080
                                                :virkailija-port         8081
                                                :require-https?          true

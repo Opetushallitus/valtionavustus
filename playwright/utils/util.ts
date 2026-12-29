@@ -1,8 +1,7 @@
 import moment from 'moment'
 import { expect, Page } from '@playwright/test'
 
-import { VIRKAILIJA_URL } from './constants'
-import { switchCasUser, useCas } from '../fixtures/cas/session'
+import { switchCasUser } from '../fixtures/cas/session'
 import type { Username } from '../fixtures/users'
 
 export async function waitForNewTab(currentPage: Page): Promise<Page> {
@@ -20,13 +19,7 @@ export async function expectQueryParameter(page: Page, paramName: string): Promi
 }
 
 export async function switchUserIdentityTo(page: Page, identity: Username): Promise<void> {
-  if (useCas) {
-    await switchCasUser(page.context(), identity)
-  } else {
-    await page.request.post(`${VIRKAILIJA_URL}/api/test/set-fake-identity/${identity}`, {
-      failOnStatusCode: true,
-    })
-  }
+  await switchCasUser(page.context(), identity)
   await page.reload()
 }
 export function expectToBeDefined<T>(val: T): asserts val is NonNullable<T> {

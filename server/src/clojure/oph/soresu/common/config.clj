@@ -82,12 +82,6 @@
   (when-not *compile-files*
     (or (env :environment) (:environment config))))
 
-(defn without-authentication? []
-  (let [use-fake-auth (-> config :server :without-authentication?)]
-    (when (and use-fake-auth (not= "local" environment))
-      (throw (Exception. (str "Disabling authentication is allowed only in local environment (env=" environment ")"))))
-    use-fake-auth))
-
 (defn- enabled-features [flags env]
   (letfn [(feature-enabled? [[_ envs]] (some #(= % env) envs))]
     (set (map first (filter feature-enabled? flags)))))
