@@ -343,6 +343,12 @@ export class HakujenHallintaPage {
     lomakeJson: string,
     hakuProps: HakuProps
   ): Promise<{ avustushakuID: number }> {
+    const avustushakuID = await this.createHakuAndSaveLomake(lomakeJson, hakuProps)
+    await this.navigateToFormEditor(avustushakuID)
+    return { avustushakuID }
+  }
+
+  private async createHakuAndSaveLomake(lomakeJson: string, hakuProps: HakuProps) {
     const formJson = hakuProps.hakemusFields.length
       ? addFieldsToHakemusJson(lomakeJson, hakuProps.hakemusFields)
       : lomakeJson
@@ -360,8 +366,7 @@ export class HakujenHallintaPage {
       data: JSON.parse(formJson),
       failOnStatusCode: true,
     })
-    await this.navigateToFormEditor(avustushakuID)
-    return { avustushakuID }
+    return avustushakuID
   }
 
   async createPublishedAvustushaku(
@@ -370,8 +375,10 @@ export class HakujenHallintaPage {
     enableOtantatarkastus?: boolean
   ) {
     return await test.step('Create avustushaku', async () => {
-      const { avustushakuID } = await this.createHakuWithLomakeJson(hakulomake, hakuProps)
-      const haunTiedotPage = await this.commonHakujenHallinta.switchToHaunTiedotTab()
+      const avustushakuID = await this.createHakuAndSaveLomake(hakulomake, hakuProps)
+      const haunTiedotPage = await this.navigate(avustushakuID)
+      await expect(haunTiedotPage.locators.registerNumber).toBeVisible()
+      await waitForAvustushakuReady(this.page)
 
       if (enableOtantatarkastus) {
         await this.toggleOtantatarkastus(true)
