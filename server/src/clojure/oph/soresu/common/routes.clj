@@ -10,9 +10,12 @@
   (-> (resp/resource-response filename-under-public {:root "public"})
       (content-type contenttype)))
 
+;; Without Last-Modified the browser never gets a 304, which after a rollback would keep a page
+;; that points to bundles the running version doesn't have.
 (defn return-html [filename]
   (-> (return-from-classpath filename "text/html")
-      (charset "utf-8")))
+      (charset "utf-8")
+      (update :headers dissoc "Last-Modified")))
 
 (defn stringify-error [^Exception ex data]
   (cond

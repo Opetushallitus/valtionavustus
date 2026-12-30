@@ -1,19 +1,47 @@
 const path = require('path')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
+const {
+  html: { HtmlModulesPlugin },
+} = require('webpack')
 
-const plugins = [new ForkTsCheckerWebpackPlugin()]
+// webpack writes script URLs relative to the page, but the pages are served from nested paths
+const absoluteScriptUrls = (publicPath) => (compiler) => {
+  compiler.hooks.compilation.tap('AbsoluteScriptUrls', (compilation) => {
+    const { transformTags } = HtmlModulesPlugin.getCompilationHooks(compilation)
+    transformTags.tap('AbsoluteScriptUrls', (tags) => {
+      for (const { tag, attrs } of tags) {
+        if (tag === 'script') {
+          attrs.src = `${publicPath}${attrs.src}`
+        }
+      }
+    })
+  })
+}
 
-const makeConfig = (basedir, componentName) => {
+const makeConfig = (componentName, pages) => {
+  const basedir = path.resolve(__dirname, `va-${componentName}`)
   const env = process.env.NODE_ENV || 'development'
-  const devtool = env === 'production' ? 'source-map' : 'eval'
+  const isProduction = env === 'production'
+  const devtool = isProduction ? 'source-map' : 'eval'
   return {
     mode: env,
     devtool,
+    entry: Object.fromEntries(
+      pages.map((page) => [page, path.resolve(basedir, `web/html/${page}.html`)])
+    ),
     output: {
       path: path.resolve(basedir, `../server/resources/public/${componentName}`),
-      filename: 'js/[name].js',
+      filename: isProduction ? 'js/[name].[contenthash].js' : 'js/[name].js',
+      htmlFilename: '[name].html',
+      html: { scriptLoading: 'blocking' },
     },
     module: {
+      parser: {
+        html: {
+          chunkName: '[name]',
+          sources: [{ tag: 'script', attribute: 'src', type: 'script' }],
+        },
+      },
       rules: [
         {
           test: /\.(ts)x?$/,
@@ -70,7 +98,7 @@ const makeConfig = (basedir, componentName) => {
         },
       ],
     },
-    plugins,
+    plugins: [new ForkTsCheckerWebpackPlugin(), absoluteScriptUrls(`/${componentName}/`)],
     resolve: {
       alias: {
         'soresu-form': path.resolve(basedir, '../soresu-form'),
@@ -91,41 +119,7 @@ const makeConfig = (basedir, componentName) => {
   }
 }
 
-const virkailijaConfig = Object.assign(
-  {},
-  makeConfig(path.resolve(__dirname, 'va-virkailija'), 'virkailija'),
-  {
-    entry: {
-      app: path.resolve(
-        __dirname,
-        'va-virkailija/web/va/hakemusten-arviointi-page/HakemustenArviointiApp.tsx'
-      ),
-      adminApp: path.resolve(
-        __dirname,
-        'va-virkailija/web/va/hakujen-hallinta-page/HakujenHallintaApp.tsx'
-      ),
-      summaryApp: path.resolve(__dirname, 'va-virkailija/web/va/yhteenveto-page/YhteenvetoApp.jsx'),
-      login: path.resolve(__dirname, 'va-virkailija/web/va/login-page/Login.jsx'),
-      codeValues: path.resolve(
-        __dirname,
-        'va-virkailija/web/va/koodienhallinta-page/KoodienhallintaApp.tsx'
-      ),
-      search: path.resolve(__dirname, 'va-virkailija/web/va/search-page/SearchApp.tsx'),
-    },
-  }
-)
-
-const hakijaConfig = Object.assign({}, makeConfig(path.resolve(__dirname, 'va-hakija'), 'hakija'), {
-  entry: {
-    app: path.resolve(__dirname, 'va-hakija/web/va/VaApp.tsx'),
-    selvitysApp: path.resolve(__dirname, 'va-hakija/web/va/SelvitysApp.tsx'),
-    login: path.resolve(__dirname, 'va-hakija/web/va/VaLogin.tsx'),
-    muutoshakemusApp: path.resolve(
-      __dirname,
-      'va-hakija/web/va/muutoshakemus/MuutoshakemusApp.tsx'
-    ),
-    yhteystiedotApp: path.resolve(__dirname, 'va-hakija/web/va/yhteystiedot/YhteystiedotApp.tsx'),
-  },
-})
-
-module.exports = [hakijaConfig, virkailijaConfig]
+module.exports = [
+  makeConfig('hakija', ['index', 'login', 'muutoshakemus', 'selvitys', 'yhteystiedot']),
+  makeConfig('virkailija', ['admin', 'codevalues', 'index', 'login', 'search', 'summary']),
+]
