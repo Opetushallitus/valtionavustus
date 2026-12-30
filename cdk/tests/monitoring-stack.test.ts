@@ -142,11 +142,29 @@ describe('certificate check', () => {
   })
 })
 
+function topicForWorker(template: Template, handler: string) {
+  const worker = template.getResourceId('AWS::Lambda::Function', {
+    Properties: { Handler: handler },
+  })
+  const [mapping] = Object.values(
+    template.findResources('AWS::Lambda::EventSourceMapping', {
+      Properties: { FunctionName: { Ref: worker } },
+    })
+  )
+  const [subscription] = Object.values(
+    template.findResources('AWS::SNS::Subscription', {
+      Properties: { Protocol: 'sqs', Endpoint: mapping.Properties.EventSourceArn },
+    })
+  )
+  return subscription.Properties.TopicArn
+}
+
 describe('failed deployment', () => {
   const template = createTemplate()
 
-  test('pages without any suppression', () => {
+  test('routes failed deployments to the Slack worker', () => {
     template.hasResourceProperties('AWS::Events::Rule', {
+      Targets: [{ Arn: topicForWorker(template, 'index.slack') }],
       EventPattern: {
         source: ['aws.ecs'],
         'detail-type': ['ECS Deployment State Change'],
@@ -239,13 +257,16 @@ describe('alarm topic policy', () => {
 })
 
 describe('pagerduty subscription', () => {
-  test('reads the integration url from Secrets Manager', () => {
+  test('queues service alarms for the PagerDuty worker without a direct HTTPS subscription', () => {
     const template = createTemplate()
-    template.hasResourceProperties('AWS::SNS::Subscription', {
-      Protocol: 'https',
-      Endpoint: {
-        'Fn::Join': ['', Match.arrayWith([':SecretString:url::}}'])],
-      },
+    const topic = template.getResourceId('AWS::SNS::Topic', {
+      Properties: { TopicName: 'valtionavustukset-alarms' },
     })
+    assert.deepEqual(topicForWorker(template, 'index.pagerduty'), { Ref: topic })
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'index.pagerduty',
+      Environment: { Variables: { SECRET_ID: { 'Fn::ImportValue': Match.anyValue() } } },
+    })
+    template.resourcePropertiesCountIs('AWS::SNS::Subscription', { Protocol: 'https' }, 0)
   })
 })

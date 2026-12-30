@@ -19,11 +19,12 @@ import { SnsTopic } from 'aws-cdk-lib/aws-events-targets'
 import { ServicePrincipal } from 'aws-cdk-lib/aws-iam'
 import { FilterPattern, ILogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
-import { Subscription, SubscriptionProtocol, Topic } from 'aws-cdk-lib/aws-sns'
+import { Topic } from 'aws-cdk-lib/aws-sns'
 import type { CfnCanary } from 'aws-cdk-lib/aws-synthetics'
 import { Canary, Code, Runtime, RuntimeFamily, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Environment } from './va-env-stage'
 import { Domains } from './cdn-stack'
+import { configureNotificationDelivery } from './notification-delivery'
 
 interface MonitoringStackProps extends cdk.StackProps {
   domains: Domains
@@ -74,11 +75,12 @@ export class MonitoringStack extends cdk.Stack {
       })
     )
 
-    new Subscription(this, 'pagerduty-subscription', {
-      topic: alarmTopic,
-      protocol: SubscriptionProtocol.HTTPS,
-      endpoint: pagerdutySecret.secretValueFromJson('url').unsafeUnwrap(),
-    })
+    const deploymentFailureTopic = configureNotificationDelivery(
+      this,
+      scope.env,
+      alarmTopic,
+      pagerdutySecret
+    )
 
     const multiChecksCanary = (
       id: string,
@@ -289,14 +291,14 @@ export class MonitoringStack extends cdk.Stack {
     new Rule(this, 'deployment-failed-rule', {
       ruleName: 'valtionavustukset-deployment-failed',
       description:
-        'A rollout failed and the circuit breaker gave up. Never suppressed, because the service is not coming back on its own.',
+        'An ECS deployment failed. Check whether automatic rollback restored healthy tasks.',
       eventPattern: {
         source: ['aws.ecs'],
         detailType: ['ECS Deployment State Change'],
         detail: { eventName: ['SERVICE_DEPLOYMENT_FAILED'] },
         resources: [service.serviceArn],
       },
-      targets: [new SnsTopic(alarmTopic)],
+      targets: [new SnsTopic(deploymentFailureTopic)],
     })
   }
 }
