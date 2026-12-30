@@ -2,6 +2,7 @@ import { Duration, Stack } from 'aws-cdk-lib'
 import {
   Alarm,
   AlarmRule,
+  CfnAlarm,
   ComparisonOperator,
   CompositeAlarm,
   Metric,
@@ -58,6 +59,35 @@ export function configureTaskMonitoring(
       }),
     ],
   })
+
+  // A busy task alone does not warrant a page. Group by task so a replacement
+  // cannot inherit the previous task's time above the threshold.
+  const saturation = (resource: string, metric: string) =>
+    new CfnAlarm(stack, `${resource}-high`, {
+      alarmName: `valtionavustukset-task-${resource}-high`,
+      alarmDescription: `Check the contributing task ID for sustained ${resource} use and compare it with other tasks on the same release.`,
+      metrics: [
+        {
+          id: 'usage',
+          expression: [
+            `SELECT AVG(${metric})`,
+            'FROM SCHEMA("ECS/ContainerInsights", ClusterName, ServiceName, TaskId)',
+            `WHERE ClusterName = '${service.cluster.clusterName}' AND ServiceName = '${service.serviceName}'`,
+            'GROUP BY TaskId ORDER BY AVG() DESC',
+          ].join(' '),
+          period: Duration.minutes(5).toSeconds(),
+          returnData: true,
+        },
+      ],
+      comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
+      threshold: 85,
+      evaluationPeriods: 12,
+      datapointsToAlarm: 12,
+      treatMissingData: TreatMissingData.IGNORE,
+    })
+
+  saturation('cpu', 'TaskCpuUtilization')
+  saturation('memory', 'TaskMemoryUtilization')
 
   // Each group needs its own hour of low capacity. Alternating shortfalls
   // must not add up, and a single failed task should only page once.

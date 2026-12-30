@@ -11,7 +11,7 @@ export class EcsStack extends cdk.Stack {
     this.ecsCluster = new Cluster(this, 'va-cluster', {
       clusterName: 'valtionavustukset-cluster',
       vpc: vpc,
-      containerInsightsV2: ContainerInsights.ENABLED,
+      containerInsightsV2: ContainerInsights.ENHANCED,
     })
   }
 }

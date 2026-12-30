@@ -8,7 +8,6 @@ import {
   AlarmRule,
   ComparisonOperator,
   CompositeAlarm,
-  Metric,
   TreatMissingData,
 } from 'aws-cdk-lib/aws-cloudwatch'
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions'
@@ -44,15 +43,9 @@ const CANARY_RUNTIME = new Runtime('syn-nodejs-5.2', RuntimeFamily.NODEJS)
 // this close to the deadline means renewal itself is broken.
 const CERTIFICATE_EXPIRY_WARNING_DAYS = 14
 
-// The task gets 2 vCPU and 4096 MiB, and -Xmx2500m caps the JVM's own footprint
-// near 78% of that, so sustained use above this is something the heap can't explain.
-const SATURATION_THRESHOLD_PERCENT = 85
-
 const PUBLISHING_ALARM_NAMES = {
   siteUnreachable: 'valtionavustukset-site-unreachable-paging',
   certificateExpiring: 'valtionavustukset-certificate-expiring',
-  cpuHigh: 'valtionavustukset-cpu-high',
-  memoryHigh: 'valtionavustukset-memory-high',
   dbPoolExhausted: 'valtionavustukset-db-pool-exhausted',
 }
 
@@ -242,54 +235,6 @@ export class MonitoringStack extends cdk.Stack {
       treatMissingData: TreatMissingData.BREACHING,
     })
     certificateAlarm.addAlarmAction(new SnsAction(alarmTopic))
-
-    const serviceMetric = (metricName: string) =>
-      new Metric({
-        namespace: 'AWS/ECS',
-        metricName,
-        dimensionsMap: {
-          ClusterName: service.cluster.clusterName,
-          ServiceName: service.serviceName,
-        },
-        statistic: 'Average',
-        period: Duration.minutes(5),
-      })
-
-    const saturationAlarm = (
-      id: string,
-      alarmName: string,
-      alarmDescription: string,
-      metricName: string,
-      evaluationPeriods: number
-    ) => {
-      const alarm = new Alarm(this, id, {
-        alarmName,
-        alarmDescription,
-        metric: serviceMetric(metricName),
-        comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-        threshold: SATURATION_THRESHOLD_PERCENT,
-        evaluationPeriods,
-        treatMissingData: TreatMissingData.NOT_BREACHING,
-      })
-      alarm.addAlarmAction(new SnsAction(alarmTopic))
-      alarm.addOkAction(new SnsAction(alarmTopic))
-    }
-
-    saturationAlarm(
-      'cpu-high-alarm',
-      PUBLISHING_ALARM_NAMES.cpuHigh,
-      'The task has been using nearly all of its 2 vCPU for 15 minutes. It runs alone and cannot scale out, so requests are most likely queueing.',
-      'CPUUtilization',
-      3
-    )
-
-    saturationAlarm(
-      'memory-high-alarm',
-      PUBLISHING_ALARM_NAMES.memoryHigh,
-      'The task is using more memory than its JVM heap can account for, and the next step is an OOM kill and a restart.',
-      'MemoryUtilization',
-      2
-    )
 
     // Hikari logs this every 30 s: "db-pool - Before cleanup stats (total=20/20, idle=0/10, active=20, waiting=3)".
     // Its other stats lines also show waiting threads while the pool is only growing.

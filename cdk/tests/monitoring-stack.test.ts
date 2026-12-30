@@ -221,32 +221,31 @@ describe('failed deployment', () => {
 describe('saturation alarms', () => {
   const template = createTemplate()
 
-  test('page on sustained cpu use, and resolve when it recovers', () => {
+  function checkSaturation(resource: string, metric: string) {
     template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: 'valtionavustukset-cpu-high',
-      Namespace: 'AWS/ECS',
-      MetricName: 'CPUUtilization',
-      Statistic: 'Average',
+      AlarmName: `valtionavustukset-task-${resource}-high`,
+      Metrics: [
+        Match.objectLike({
+          Expression: Match.stringLikeRegexp(`AVG[(]${metric}[)].*GROUP BY TaskId`),
+          Period: 300,
+        }),
+      ],
+      ComparisonOperator: 'GreaterThanThreshold',
       Threshold: 85,
-      EvaluationPeriods: 3,
-      TreatMissingData: 'notBreaching',
-      AlarmActions: Match.anyValue(),
-      OKActions: Match.anyValue(),
+      EvaluationPeriods: 12,
+      DatapointsToAlarm: 12,
+      TreatMissingData: 'ignore',
+      AlarmActions: Match.absent(),
+      OKActions: Match.absent(),
     })
+  }
+
+  test('shows an hour of high CPU on the same task without paging', () => {
+    checkSaturation('cpu', 'TaskCpuUtilization')
   })
 
-  test('page on sustained memory use, and resolve when it recovers', () => {
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: 'valtionavustukset-memory-high',
-      Namespace: 'AWS/ECS',
-      MetricName: 'MemoryUtilization',
-      Statistic: 'Average',
-      Threshold: 85,
-      EvaluationPeriods: 2,
-      TreatMissingData: 'notBreaching',
-      AlarmActions: Match.anyValue(),
-      OKActions: Match.anyValue(),
-    })
+  test('shows an hour of high memory on the same task without paging', () => {
+    checkSaturation('memory', 'TaskMemoryUtilization')
   })
 })
 

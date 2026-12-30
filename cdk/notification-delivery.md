@@ -8,7 +8,7 @@ Dev, QA and production use the same routes. Each account stores its own endpoint
 
 | Event | Destination | Secret |
 | --- | --- | --- |
-| Service alarms, including sustained capacity loss, its recovery and certificate expiry | PagerDuty CloudWatch integration | `/pagerduty/cloudwatch` |
+| Service alarms, including sustained capacity loss and certificate expiry | PagerDuty CloudWatch integration | `/pagerduty/cloudwatch` |
 | Each unexpected ECS task stop | Slack incoming webhook | `/slack/monitoring` |
 | Failed ECS deployments and each failed PagerDuty delivery attempt | Slack incoming webhook | `/slack/monitoring` |
 
@@ -36,9 +36,15 @@ Missing samples do not count as failures. CloudWatch can use older samples acros
 
 [EventBridge](lib/task-monitoring.ts) sends stopped-task events for the VA service to the Slack queue. The worker reports each essential container exit, out-of-memory termination, failed startup or failed health check, including during deployments. It uses a predefined reason and omits raw ECS error text. Routine replacements and scaling stops stay quiet. There is no crash grouping, deduplication or Slack recovery message. A redelivered event can produce a duplicate.
 
+Crashes go to Slack only, regardless of frequency. Availability and capacity alarms page independently.
+
 CloudWatch compares each target group's minimum `HealthyHostCount` with the configured task count. Either group must fall short in 60 out of 60 one-minute periods to trigger the shared PagerDuty alarm. Alternating failures in different groups do not add up. CloudWatch keeps the previous state when it lacks enough data to evaluate a group. Check the public probes separately if the load balancer stops reporting.
 
 PagerDuty receives recovery when neither group is in alarm. One healthy minute can clear a group's 60-of-60 condition. Check both groups in the load balancer dashboard to see current capacity.
+
+## Finding a busy task
+
+Enhanced Container Insights provides [CPU and memory percentages per task](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-enhanced-observability-metrics-ECS.html). The `valtionavustukset-task-cpu-high` and `valtionavustukset-task-memory-high` alarms evaluate each task separately. Look for the contributing `TaskId` and open its application log stream at `fargate/valtionavustukset/<TaskId>`. Compare the task with others on the same release. Neither diagnostic alarm sends notifications.
 
 ## Failure handling
 
@@ -53,6 +59,7 @@ This route covers VA service alarms. Direct Log4j events and [AWS Health RISK](R
 1. Confirm the environment's destinations and escalation policy. In QA, verify that both an alarm and its recovery reach the correct incident through the forwarded SNS envelope.
 2. Verify that certificate expiry reaches PagerDuty and a failed deployment reaches Slack. Simulate two failed PagerDuty attempts followed by success. Expect two separate Slack messages about delivery failures with no payload or credentials.
 3. During a QA rollout, verify that 14 failed periods stay quiet and 15 on one host trigger a page. Verify that one successful period on each affected host resolves the same incident without Slack messages. Check that a stopped canary produces a monitoring gap without paging for downtime.
-4. Verify a routine rollout is quiet. Trigger two unexpected task stops and check for two Slack messages with task IDs and log links. Restoring capacity should produce no Slack message.
+4. Verify a routine rollout is quiet. Simulate repeated unexpected task stops. Verify one Slack message per stop with the task ID and log link, and no PagerDuty incident from the stops. Restoring capacity should produce no Slack message.
 5. Verify a shortfall lasting 59 minutes stays quiet and a sustained shortfall triggers one PagerDuty incident at 60 minutes, even if both groups are affected. Check that the incident resolves when both alarms clear.
 6. Confirm that avustushaku 1 exists in each environment before rollout. In QA, verify that both Firefox checks render the entry page. Simulate a missing login bundle and verify that the canary logs its path and status even when the health endpoint still returns 200.
+7. Check the CPU and memory alarms for task IDs. Verify that alternating busy tasks do not trigger either alarm and that sustained use on one task sends no notifications.
