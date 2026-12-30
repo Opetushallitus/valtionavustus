@@ -1,0 +1,163 @@
+# Local Floci template. Targets use Docker Compose DNS names.
+Parameters:
+  Backend:
+    Type: String
+    Default: va
+  Profile:
+    Type: String
+    Default: single-backend
+  Entrypoint:
+    Type: String
+    Default: load-balancer
+Conditions:
+  MultipleBackends: !Equals [!Ref Profile, 'multiple-backends']
+  ServeThroughCdn: !Equals [!Ref Entrypoint, cdn]
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: us-east-1a
+      CidrBlock: 10.0.0.0/24
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: us-east-1b
+      CidrBlock: 10.0.1.0/24
+
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: va
+      Type: application
+      Subnets: [!Ref SubnetA, !Ref SubnetB]
+
+  HakijaTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: hakija
+      VpcId: !Ref Vpc
+      TargetType: ip
+      Targets: !If
+        - MultipleBackends
+        - [{ Id: !Ref Backend, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - [{ Id: !Ref Backend, AvailabilityZone: all }]
+      Protocol: HTTP
+      Port: 8080
+      HealthCheckPath: /api/healthcheck
+      HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 2
+      HealthyThresholdCount: 2
+  HakijaListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Protocol: HTTP
+      Port: 8080
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref HakijaTargets
+  VirkailijaHostRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HakijaListener
+      Priority: 10
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values: [virkailija.valtionavustukset.test]
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref VirkailijaTargets
+
+  VirkailijaTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: virkailija
+      VpcId: !Ref Vpc
+      TargetType: ip
+      Targets: !If
+        - MultipleBackends
+        - [{ Id: !Ref Backend, AvailabilityZone: all }, { Id: va-2, AvailabilityZone: all }]
+        - [{ Id: !Ref Backend, AvailabilityZone: all }]
+      Protocol: HTTP
+      Port: 8081
+      HealthCheckPath: /api/healthcheck
+      HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 2
+      HealthyThresholdCount: 2
+  VirkailijaListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Protocol: HTTP
+      Port: 8081
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref VirkailijaTargets
+
+  # Follows cdk/lib/cdn-stack.ts, except that the HTML pages come from the backend
+  # because Floci doesn't run CloudFront Functions:
+  # https://github.com/floci-io/floci/issues/6695
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Condition: ServeThroughCdn
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Aliases:
+          - hakija.valtionavustukset.test
+          - virkailija.valtionavustukset.test
+        Origins:
+          - Id: load-balancer
+            DomainName: alb.valtionavustukset.test
+            CustomOriginConfig:
+              HTTPPort: 8080
+              OriginProtocolPolicy: http-only
+          - Id: frontend
+            DomainName: va-frontend.s3.us-east-1.amazonaws.com
+            S3OriginConfig: {}
+        DefaultCacheBehavior:
+          TargetOriginId: load-balancer
+          ViewerProtocolPolicy: allow-all
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3 # AllViewer
+        CacheBehaviors:
+          - PathPattern: /hakija/js/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /virkailija/js/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /favicon.ico
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /robots.txt
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /img/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /hakija/img/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /virkailija/img/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+          - PathPattern: /liitteet/*
+            TargetOriginId: frontend
+            ViewerProtocolPolicy: allow-all
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized

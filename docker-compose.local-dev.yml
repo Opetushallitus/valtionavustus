@@ -16,7 +16,7 @@ services:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:8081:8081"
     volumes:
-      - ./deploy-scripts/floci-alb.yml:/floci-alb.yml:ro
+      - ./deploy-scripts/floci-stack.yml:/floci-stack.yml:ro
     configs:
       - source: create-alb
         target: /etc/floci/init/ready.d/create-alb.sh
@@ -95,5 +95,5 @@ configs:
     content: >-
       curl -sS --fail-with-body
       --data 'Action=CreateStack&Version=2010-05-15&StackName=local'
-      --data-urlencode TemplateBody@/floci-alb.yml
+      --data-urlencode TemplateBody@/floci-stack.yml
       http://localhost:4566/

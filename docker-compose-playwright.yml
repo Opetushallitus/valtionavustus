@@ -16,6 +16,8 @@ services:
       - --cas.tgc.secure=false
       - --cas.tgc.same-site-policy=Lax
       - --cas.http-client.allow-local-urls=true
+      # CAS sends no logout request to a .test host unless it is allowed here
+      - --cas.http-client.authority-validation-reg-ex=^virkailija\.valtionavustukset\.test:4566$$
       - --cas.authn.accept.users=valtionavustus::test,paivipaakayttaja::test,viivivirkailija::test,jotpakayttaja::test,va-service::test
       - --cas.service-registry.core.init-from-json=true
       - --cas.service-registry.core.init-default-services=false
@@ -26,8 +28,7 @@ services:
       - ./playwright/fixtures/cas/static:/etc/cas/static:ro
       - ./server/resources/public/img/logo-240x68@2x.png:/etc/cas/public/images/oph.png:ro
 
-  # Keep Playwright's URLs stable as backends are added.
-  va: !override
+  cdn:
     image: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
     depends_on:
       cas:
@@ -37,16 +38,26 @@ services:
       va-2:
         condition: service_healthy
         required: false
+    environment:
+      FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS: alb.valtionavustukset.test
+    networks:
+      default:
+        aliases:
+          - hakija.valtionavustukset.test
+          - virkailija.valtionavustukset.test
+          - alb.valtionavustukset.test
     volumes:
-      - ./deploy-scripts/floci-alb.yml:/floci-alb.yml:ro
+      - ./deploy-scripts/floci-stack.yml:/floci-stack.yml:ro
+      - ./deploy-scripts/dist/frontend:/frontend:ro
     configs:
-      - source: create-alb
-        target: /etc/floci/init/ready.d/create-alb.sh
+      - source: deploy-frontend-and-stack
+        target: /etc/floci/init/ready.d/deploy-frontend-and-stack.sh
     healthcheck:
       test:
         - CMD-SHELL
-        - curl -fsS http://localhost:8080/api/healthcheck &&
-          curl -fsS http://localhost:8081/api/healthcheck &&
+        - curl -fsS http://hakija.valtionavustukset.test:4566/api/healthcheck &&
+          curl -fsS http://virkailija.valtionavustukset.test:4566/api/healthcheck &&
+          curl -fsS -o /dev/null http://virkailija.valtionavustukset.test:4566/favicon.ico &&
           curl -fsS -o /dev/null http://api-mock:8080/cas/login
       interval: 3s
       timeout: 5s
@@ -77,11 +88,13 @@ services:
     ports: !reset []
 
 configs:
-  create-alb:
-    content: >-
-      curl -sS --fail-with-body
-      --data 'Action=CreateStack&Version=2010-05-15&StackName=playwright'
-      --data 'Parameters.member.1.ParameterKey=Backend&Parameters.member.1.ParameterValue=va-1'
-      --data 'Parameters.member.2.ParameterKey=Profile&Parameters.member.2.ParameterValue=${COMPOSE_PROFILES:-single-backend}'
-      --data-urlencode TemplateBody@/floci-alb.yml
-      http://localhost:4566/
+  deploy-frontend-and-stack:
+    content: |
+      set -e
+      aws s3 mb s3://va-frontend
+      aws s3 sync --only-show-errors /frontend/bundles/public s3://va-frontend
+      aws s3 sync --only-show-errors /frontend/static/public s3://va-frontend
+      aws cloudformation create-stack --stack-name playwright --template-body file:///floci-stack.yml --parameters \
+        ParameterKey=Backend,ParameterValue=va-1 \
+        ParameterKey=Profile,ParameterValue=${COMPOSE_PROFILES:-single-backend} \
+        ParameterKey=Entrypoint,ParameterValue=cdn

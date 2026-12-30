@@ -16,7 +16,7 @@ readonly PLAYWRIGHT_NETWORK="valtionavustus-playwright_default"
 
 function clean {
   if [[ $? -ne 0 ]]; then
-    $compose logs --tail 80 va va-1 va-2 || true
+    $compose logs --tail 80 cdn va-1 va-2 || true
   fi
   $compose down
 }
@@ -26,6 +26,7 @@ function main {
   require_command docker
   require_docker_compose
   require_built_image
+  require_built_frontend
   end_gh_actions_group
 
   mkdir -p "$RESULTS_DIR"
@@ -36,8 +37,8 @@ function main {
   docker build -t playwright-image -f Dockerfile.playwright-test-runner --build-arg "PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}" .
   end_gh_actions_group
 
-  start_gh_actions_group "Start services and configure Floci ALB"
-  $compose up --no-build --wait --wait-timeout 180 va
+  start_gh_actions_group "Start services and configure Floci CloudFront and ALB"
+  $compose up --no-build --wait --wait-timeout 180 cdn
   end_gh_actions_group
 
   start_gh_actions_group "run playwright tests"
@@ -46,8 +47,8 @@ function main {
   --init \
   --ipc=host \
   --env TZ='Europe/Helsinki'\
-  --env VIRKAILIJA_HOSTNAME=va\
-  --env HAKIJA_HOSTNAME=va\
+  --env VIRKAILIJA_URL=http://virkailija.valtionavustukset.test:4566\
+  --env HAKIJA_URL=http://hakija.valtionavustukset.test:4566\
   --env API_MOCK_URL=http://api-mock:8080\
   --env FAKESMTP_URL=http://fakesmtp:8025\
   --env PLAYWRIGHT_MULTIPLE_BACKENDS=true \

@@ -1,12 +1,8 @@
 import * as path from 'path'
 import { Answers } from './types'
 
-const HAKIJA_HOSTNAME = process.env.HAKIJA_HOSTNAME || '127.0.0.1'
-const HAKIJA_PORT = 8080
-const VIRKAILIJA_HOSTNAME = process.env.VIRKAILIJA_HOSTNAME || '127.0.0.1'
-const VIRKAILIJA_PORT = 8081
-export const VIRKAILIJA_URL = `http://${VIRKAILIJA_HOSTNAME}:${VIRKAILIJA_PORT}`
-export const HAKIJA_URL = `http://${HAKIJA_HOSTNAME}:${HAKIJA_PORT}`
+export const VIRKAILIJA_URL = process.env.VIRKAILIJA_URL || 'http://127.0.0.1:8081'
+export const HAKIJA_URL = process.env.HAKIJA_URL || 'http://127.0.0.1:8080'
 export const API_MOCK_URL = process.env.API_MOCK_URL || 'http://127.0.0.1:42080'
 export const FAKESMTP_URL = process.env.FAKESMTP_URL || 'http://127.0.0.1:8025'
 export const TEST_Y_TUNNUS = '2050864-5'

@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
 
-source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/common-functions.sh"
+source "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/../deploy-scripts/deploy-functions.sh"
 
 export REVISION=${revision}
 export COMPOSE_PROFILES=single-backend
-# Keep the packaged server separate from the local hot-reload image.
-export VA_SERVER_IMAGE=valtionavustus-playwright:local
+export VA_SERVER_IMAGE="$image_tag"
 
 compose="docker-compose -f docker-compose.yml -f docker-compose-playwright.yml"
 
 function cleanup {
   local -r status=$?
   if [[ "$status" -ne 0 ]]; then
-    $compose logs --tail 80 va va-1 cas || true
+    $compose logs --tail 80 cdn va-1 cas || true
   fi
   echo "Cleaning up..."
   $compose down
@@ -24,11 +23,11 @@ trap cleanup EXIT
 echo "Building playwright Docker image..."
 docker build -t playwright-image -f Dockerfile.playwright-test-runner --build-arg "PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}" .
 
-echo "Building VA service image..."
-$compose build va-1
+echo "Building VA service image and frontend..."
+"$repo/deploy-scripts/01-build.sh"
 
 echo "Starting services..."
-$compose up --no-build --wait --wait-timeout 180 va
+$compose up --no-build --wait --wait-timeout 180 cdn
 
 echo "Updating snapshots in Linux container..."
 echo "Running snapshot tests only:"
@@ -43,8 +42,8 @@ docker run --rm --network valtionavustus-playwright_default \
   -v "$(pwd)/playwright":/playwright \
   --init --ipc=host \
   --env TZ='Europe/Helsinki' \
-  --env VIRKAILIJA_HOSTNAME=va \
-  --env HAKIJA_HOSTNAME=va \
+  --env VIRKAILIJA_URL=http://virkailija.valtionavustukset.test:4566 \
+  --env HAKIJA_URL=http://hakija.valtionavustukset.test:4566 \
   --env API_MOCK_URL=http://api-mock:8080 \
   --env FAKESMTP_URL=http://fakesmtp:8025 \
   --env HEADLESS=true \
