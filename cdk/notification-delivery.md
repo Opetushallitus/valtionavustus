@@ -24,7 +24,11 @@ The webhook selects the channel. The worker sends only the message text and expe
 
 Each public hostname has its own [Synthetics canary](lib/monitoring-stack.ts). It requests `/api/healthcheck` over HTTPS every minute and expects HTTP 200 within ten seconds. The hourly certificate check runs separately.
 
-CloudWatch evaluates each canary’s `SuccessPercent` independently. All 15 one-minute periods must be below 100% to trigger that host’s alarm. One successful period can clear it. The shared `valtionavustukset-site-unreachable-paging` alarm pages through PagerDuty when any host enters alarm and resolves when the last affected host recovers. Deployments follow the same rules.
+Two [Firefox canaries](lib/assets/hakija-page/check.mjs) open `/avustushaku/1/` on Finnish hakija and `/statsunderstod/1/` on Swedish hakija every minute. The root URLs redirect away from hakija in QA and production. Each run starts with an empty cache and gives the page ten seconds to show the email field, submit button and logo and load its resources. It never submits the form.
+
+Check the canary logs for failing paths and HTTP status codes. The page depends on the application bundles, API responses, images, stylesheets and fonts, including externally hosted fonts. If the avustushaku API returns 404, verify that avustushaku 1 still exists. A closed avustushaku works because the page still displays the disabled form.
+
+CloudWatch evaluates each canary’s `SuccessPercent` independently. All 15 one-minute periods must be below 100% to trigger that check’s alarm. One successful period can clear it. The shared `valtionavustukset-site-unreachable-paging` alarm pages through PagerDuty when any check enters alarm and resolves when the last affected check recovers. Deployments follow the same rules.
 
 Missing samples do not count as failures. CloudWatch can use older samples across a gap and keeps the previous state when it lacks enough data. A separate `probe-gap` alarm tracks missing samples without sending notifications. Check the affected canary’s runs and logs if it fires.
 
@@ -51,3 +55,4 @@ This route covers VA service alarms. Direct Log4j events and [AWS Health RISK](R
 3. During a QA rollout, verify that 14 failed periods stay quiet and 15 on one host trigger a page. Verify that one successful period on each affected host resolves the same incident without Slack messages. Check that a stopped canary produces a monitoring gap without paging for downtime.
 4. Verify a routine rollout is quiet. Trigger two unexpected task stops and check for two Slack messages with task IDs and log links. Restoring capacity should produce no Slack message.
 5. Verify a shortfall lasting 59 minutes stays quiet and a sustained shortfall triggers one PagerDuty incident at 60 minutes, even if both groups are affected. Check that the incident resolves when both alarms clear.
+6. Confirm that avustushaku 1 exists in each environment before rollout. In QA, verify that both Firefox checks render the entry page. Simulate a missing login bundle and verify that the canary logs its path and status even when the health endpoint still returns 200.

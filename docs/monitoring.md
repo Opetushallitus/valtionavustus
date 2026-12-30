@@ -4,7 +4,7 @@ Page someone when they can help restore service or prevent a failure. Give autom
 
 | What happened? | When and where? | Why? |
 | --- | --- | --- |
-| A public hakija or virkailija health check keeps failing. | **PagerDuty after 15 failed one-minute periods** on the same hostname. | A brief interruption may clear on its own. Waiting an hour could prevent users from submitting or processing applications. |
+| A public health check keeps failing, or a hakija entry page fails to render or load its assets. | **PagerDuty after 15 failed one-minute periods** for the same check. | A brief interruption may clear on its own. Waiting an hour could prevent users from submitting or processing applications. |
 | Users can still work, but only one of two instances is healthy, one stays slow or containers keep crashing. | **PagerDuty after 60 minutes.** | An hour gives the service time to replace a failed instance. If recovery stalls, the remaining instance is a single point of failure. |
 | A scheduled job keeps failing, a maksuerä makes no progress or Handi remains unavailable. | **PagerDuty after 60 minutes.** No Slack notification for these conditions. | Retries may succeed. An hour without recovery warrants checking what is blocking the work. |
 | A public certificate has 14 days or less left, cannot be read or its check stops reporting. | **PagerDuty after two consecutive failed or missing hourly checks.** | Automatic renewal may have failed. Investigate while there is still time to prevent an outage. |
@@ -15,6 +15,6 @@ Page someone when they can help restore service or prevent a failure. Give autom
 
 The same thresholds apply during deployments. Routine container replacements do not count as crashes.
 
-**Public availability.** Separate [Synthetics canaries](../cdk/lib/monitoring-stack.ts) check `/api/healthcheck` every minute on Finnish hakija, Swedish hakija and virkailija. Missing checks are tracked separately in CloudWatch. One successful minute can clear a host’s alarm. PagerDuty resolves the shared incident when the last affected host recovers. Outages and recoveries stay out of Slack.
+**Public availability.** Separate [Synthetics canaries](../cdk/lib/monitoring-stack.ts) check `/api/healthcheck` every minute on Finnish hakija, Swedish hakija and virkailija. Two Firefox checks open the Finnish and Swedish hakija entry pages with an empty cache. A health check can succeed while a missing JavaScript bundle leaves the page blank. CloudWatch tracks missing observations separately. One successful minute can clear a check’s alarm. PagerDuty resolves the shared incident when the last failing check recovers. Outages and recoveries stay out of Slack.
 
-**Implementation status.** The hakija page and its assets still need a separate browser check. The [task alarms](../cdk/lib/task-monitoring.ts) cover sustained capacity loss. [CPU and memory alarms](../cdk/lib/monitoring-stack.ts) still use shorter thresholds. [Application error messages](../server/resources/log4j2.xml) still go directly to PagerDuty.
+**Implementation status.** The [task alarms](../cdk/lib/task-monitoring.ts) cover sustained capacity loss. [CPU and memory alarms](../cdk/lib/monitoring-stack.ts) still use shorter thresholds. [Application error messages](../server/resources/log4j2.xml) still go directly to PagerDuty.

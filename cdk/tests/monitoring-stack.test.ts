@@ -48,16 +48,31 @@ function createTemplate(): Template {
   )
 }
 
-const publicChecks = ['hakija-fi', 'hakija-sv', 'virkailija']
+const healthChecks = ['hakija-fi', 'hakija-sv', 'virkailija']
+const hakijaPages = {
+  'hakija-page-fi': 'https://valtionavustukset.oph.fi/avustushaku/1/',
+  'hakija-page-sv': 'https://statsunderstod.oph.fi/statsunderstod/1/',
+}
+const publicChecks = [...healthChecks, ...Object.keys(hakijaPages)]
 
 describe('public health checks', () => {
   const template = createTemplate()
 
-  test('runs one Synthetics canary per public hostname every minute', () => {
-    for (const name of publicChecks) {
+  test('runs HTTP and Firefox checks every minute', () => {
+    for (const name of healthChecks) {
       template.hasResourceProperties('AWS::Synthetics::Canary', {
         Name: `va-${name}-prod`,
         Code: Match.objectLike({ BlueprintTypes: ['multi-checks'], Handler: Match.absent() }),
+        Schedule: Match.objectLike({ Expression: 'rate(1 minute)' }),
+        StartCanaryAfterCreation: true,
+      })
+    }
+    for (const [name, url] of Object.entries(hakijaPages)) {
+      template.hasResourceProperties('AWS::Synthetics::Canary', {
+        Name: `va-${name}-prod`,
+        BrowserConfigs: [{ BrowserType: 'FIREFOX' }],
+        Code: Match.objectLike({ Handler: 'index.handler' }),
+        RunConfig: Match.objectLike({ EnvironmentVariables: { PAGE_URL: url } }),
         Schedule: Match.objectLike({ Expression: 'rate(1 minute)' }),
         StartCanaryAfterCreation: true,
       })
@@ -111,7 +126,7 @@ describe('outage alarm', () => {
         AlarmActions: Match.absent(),
         OKActions: Match.absent(),
       },
-      3
+      publicChecks.length
     )
   })
 
@@ -130,7 +145,7 @@ describe('outage alarm', () => {
     )
   })
 
-  test('combines only the three independent outage alarms', () => {
+  test('combines the HTTP and page alarms into one incident', () => {
     const [page] = Object.values(
       template.findResources('AWS::CloudWatch::CompositeAlarm', {
         Properties: { AlarmName: 'valtionavustukset-site-unreachable-paging' },
@@ -143,7 +158,7 @@ describe('outage alarm', () => {
       })
       assert.ok(rule.includes(id))
     }
-    assert.equal(rule.match(/ OR /g)?.length, 2)
+    assert.equal(rule.match(/ OR /g)?.length, publicChecks.length - 1)
   })
 })
 

@@ -19,7 +19,14 @@ import { FilterPattern, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
 import { Topic } from 'aws-cdk-lib/aws-sns'
 import type { CfnCanary } from 'aws-cdk-lib/aws-synthetics'
-import { Canary, Code, Runtime, RuntimeFamily, Schedule } from 'aws-cdk-lib/aws-synthetics'
+import {
+  BrowserType,
+  Canary,
+  Code,
+  Runtime,
+  RuntimeFamily,
+  Schedule,
+} from 'aws-cdk-lib/aws-synthetics'
 import { Environment } from './va-env-stage'
 import { Domains } from './cdn-stack'
 import { configureTaskMonitoring, TaskMonitoringProps } from './task-monitoring'
@@ -121,8 +128,33 @@ export class MonitoringStack extends cdk.Stack {
       return canary
     }
 
-    const outageAlarm = (name: string, host: string) => {
-      const period = Duration.minutes(1)
+    const period = Duration.minutes(1)
+    const outageAlarm = (name: string, canary: Canary, description: string) => {
+      // A failed check still reports a sample. Track absent samples in
+      // CloudWatch without paging anyone for a monitoring gap.
+      new Alarm(this, `${name}-probe-gap`, {
+        alarmName: `valtionavustukset-${name}-probe-gap`,
+        alarmDescription: `Check the Synthetics canary runs and logs for ${name}.`,
+        metric: canary.metricSuccessPercent({ period, statistic: 'SampleCount' }),
+        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
+        threshold: 1,
+        evaluationPeriods: 2,
+        treatMissingData: TreatMissingData.BREACHING,
+      })
+
+      return new Alarm(this, `${name}-unreachable`, {
+        alarmName: `valtionavustukset-${name}-unreachable`,
+        alarmDescription: description,
+        metric: canary.metricSuccessPercent({ period, statistic: 'Average' }),
+        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
+        threshold: 100,
+        evaluationPeriods: 15,
+        datapointsToAlarm: 15,
+        treatMissingData: TreatMissingData.IGNORE,
+      })
+    }
+
+    const healthCheck = (name: string, host: string) => {
       const canary = multiChecksCanary(
         `${name}-health-check`,
         `va-${name}-${scope.env}`,
@@ -135,39 +167,42 @@ export class MonitoringStack extends cdk.Stack {
           assertions: [{ type: 'STATUS_CODE', operator: 'EQUALS', value: 200 }],
         })
       )
+      return outageAlarm(
+        name,
+        canary,
+        `Check https://${host}/api/healthcheck, DNS, TLS and target health.`
+      )
+    }
 
-      // A failed check still reports a sample. Track absent samples in
-      // CloudWatch without paging anyone for a monitoring gap.
-      new Alarm(this, `${name}-probe-gap`, {
-        alarmName: `valtionavustukset-${name}-probe-gap`,
-        alarmDescription: `Check the Synthetics canary runs and logs for ${host}.`,
-        metric: canary.metricSuccessPercent({ period, statistic: 'SampleCount' }),
-        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-        threshold: 1,
-        evaluationPeriods: 2,
-        treatMissingData: TreatMissingData.BREACHING,
+    const hakijaPage = (name: string, url: string) => {
+      const canary = new Canary(this, `${name}-check`, {
+        canaryName: `va-${name}-${scope.env}`,
+        runtime: Runtime.SYNTHETICS_NODEJS_PLAYWRIGHT_6_0,
+        browserConfigs: [BrowserType.FIREFOX],
+        schedule: Schedule.rate(period),
+        environmentVariables: { PAGE_URL: url },
+        test: {
+          code: Code.fromAsset(path.join(__dirname, 'assets', 'hakija-page')),
+          handler: 'index.handler',
+        },
       })
-
-      return new Alarm(this, `${name}-unreachable`, {
-        alarmName: `valtionavustukset-${name}-unreachable`,
-        alarmDescription: `Check https://${host}/api/healthcheck, DNS, TLS and target health.`,
-        metric: canary.metricSuccessPercent({ period, statistic: 'Average' }),
-        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-        threshold: 100,
-        evaluationPeriods: 15,
-        datapointsToAlarm: 15,
-        treatMissingData: TreatMissingData.IGNORE,
-      })
+      return outageAlarm(
+        name,
+        canary,
+        `Check ${url} and compare failed asset paths in the canary logs with the deployed release.`
+      )
     }
 
     const paging = new CompositeAlarm(this, 'site-unreachable-paging-alarm', {
       compositeAlarmName: PUBLISHING_ALARM_NAMES.siteUnreachable,
       alarmDescription:
-        'A public health check failed for 15 one-minute periods. Check the triggering hostname, target health and the latest deployment.',
+        'A public health check or hakija page failed for 15 one-minute periods. Check the triggering canary logs, target health and the latest deployment.',
       alarmRule: AlarmRule.anyOf(
-        outageAlarm('hakija-fi', domains.hakijaDomain),
-        outageAlarm('hakija-sv', domains.hakijaDomainSv),
-        outageAlarm('virkailija', domains.virkailijaDomain)
+        healthCheck('hakija-fi', domains.hakijaDomain),
+        healthCheck('hakija-sv', domains.hakijaDomainSv),
+        healthCheck('virkailija', domains.virkailijaDomain),
+        hakijaPage('hakija-page-fi', `https://${domains.hakijaDomain}/avustushaku/1/`),
+        hakijaPage('hakija-page-sv', `https://${domains.hakijaDomainSv}/statsunderstod/1/`)
       ),
     })
     paging.addAlarmAction(new SnsAction(alarmTopic))
