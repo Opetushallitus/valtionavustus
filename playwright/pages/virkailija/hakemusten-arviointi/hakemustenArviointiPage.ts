@@ -313,11 +313,25 @@ export class HakemustenArviointiPage {
 
   async acceptHakemus(budget: AcceptedBudget = '100000') {
     await this.acceptBudget(budget)
-    await this.page.click("#arviointi-tab label[for='set-arvio-status-accepted']")
+    await this.setArvioStatus('accepted')
   }
 
   async rejectHakemus() {
-    await this.page.click("#arviointi-tab label[for='set-arvio-status-rejected']")
+    await this.setArvioStatus('rejected')
+  }
+
+  async setArvioStatus(status: 'accepted' | 'plausible' | 'rejected') {
+    await Promise.all([
+      this.page.waitForResponse((resp) => {
+        return (
+          resp.url().endsWith('/arvio') &&
+          resp.request().method() === 'POST' &&
+          resp.request().postDataJSON().status === status &&
+          resp.ok()
+        )
+      }),
+      this.page.click(`#arviointi-tab label[for='set-arvio-status-${status}']`),
+    ])
   }
 
   async submitHakemus() {
