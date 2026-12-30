@@ -2,7 +2,7 @@
 (def jackson-version "2.23.1")
 (def jackson-annotations-version "2.23")
 (def http4s-version "0.16.6")
-(def flyway-version "13.12.2")
+(def flyway-version "13.15.0")
 (def bouncycastle-version "1.87")
 
 (defproject oph-va/valtionavustus "0.1.0-SNAPSHOT"
