@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import 'source-map-support/register'
+import * as path from 'node:path'
 import * as cdk from 'aws-cdk-lib'
 import { VaServiceStack } from '../lib/va-service-stack'
 import { OphDnsStack } from '../lib/oph-dns-stack'
@@ -12,7 +13,9 @@ import { EcsStack } from '../lib/ecs-stack'
 import { EncryptionStack } from '../lib/encryption-stack'
 import { SecurityGroupStack } from '../lib/security-group-stack'
 import { PersistentResourcesStack } from '../lib/persistent-resources-stack'
+import { CdnAccessLogDeliveryStack } from '../lib/cdn-access-log-stack'
 import { CdnStack } from '../lib/cdn-stack'
+import { FrontendPagesStack, FrontendStack } from '../lib/frontend-stack'
 import { CertificateStack } from '../lib/certificate-stack'
 import { SmtpStack } from '../lib/smtp-stack'
 import { MonitoringStack } from '../lib/monitoring-stack'
@@ -23,6 +26,7 @@ const HAKIJA_DOMAIN_SV = 'statsunderstod.oph.fi'
 const VIRKAILIJA_DOMAIN = 'virkailija.valtionavustukset.oph.fi'
 const GOOGLE_SITE_VERIFICATION_HAKIJA = 'B_v2esbWM2SlV5lpGhfARu47cbqXpA9iZtb-uv4AMxw'
 const GOOGLE_SITE_VERIFICATION_HAKIJA_SV = 'aUYL4sGFeY8qKp66L0UKVd-Q9RhEMGuIXnxP1gyXA7c'
+const FRONTEND_PATH = path.join(__dirname, '../../../deploy-scripts/dist/frontend')
 
 const app = new cdk.App()
 {
@@ -97,9 +101,18 @@ const app = new cdk.App()
     },
   })
 
+  // The new pages work only with the new bundles and the new backend, so they are published last
+  const frontend = new FrontendStack(dev, 'frontend', { frontendPath: FRONTEND_PATH })
+  vaService.addStackDependency(frontend)
+  const frontendPages = new FrontendPagesStack(dev, 'frontend-pages', {
+    frontendPath: FRONTEND_PATH,
+    bucket: frontend.bucket,
+  })
+  frontendPages.addStackDependency(vaService)
+
   addAwsHealthRiskMonitoring(dev, persistentResources)
 
-  new MonitoringStack(dev, 'monitoring', {
+  const monitoring = new MonitoringStack(dev, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
     desiredCount: vaService.desiredCount,
@@ -108,6 +121,7 @@ const app = new cdk.App()
     virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
     applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
+    isFrontendInS3: true,
   })
 
   const globalCertificatesStack = new CertificateStack(dev, 'certs', {
@@ -122,7 +136,18 @@ const app = new cdk.App()
     zones: dns.zones,
     loadBalancerARecord: vaService.loadbalancerARecord,
     sslCertificate: globalCertificatesStack.sslCertificate,
+    frontendBucket: frontend.bucket,
     crossRegionReferences: true, // Cert is in us-east-1
+  })
+  cdn.addStackDependency(frontendPages)
+  // The frontend canaries fail until CloudFront serves the pages from S3
+  monitoring.addStackDependency(cdn)
+
+  new CdnAccessLogDeliveryStack(dev, 'cdn-access-log-delivery', {
+    distribution: cdn.cdnDistribution,
+    bucket: persistentResources.cdnAccessLogBucket,
+    crossRegionReferences: true,
+    env: { region: 'us-east-1' }, // AWS requires the delivery settings here, the logs are stored in eu-west-1
   })
 }
 

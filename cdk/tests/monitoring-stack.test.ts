@@ -10,7 +10,11 @@ import { MonitoringStack, canaryStepName } from '../lib/monitoring-stack'
 import type { ValtionavustusEnvironment } from '../lib/va-context'
 import { Environment } from '../lib/va-env-stage'
 
-function createTemplate(env: ValtionavustusEnvironment = 'prod', desiredCount = 1): Template {
+function createTemplate(
+  env: ValtionavustusEnvironment = 'prod',
+  desiredCount = 1,
+  { isFrontendInS3 = false } = {}
+): Template {
   const app = new cdk.App()
   process.env = {
     AWS_ACCOUNT_ID_DEV: '12345',
@@ -45,6 +49,7 @@ function createTemplate(env: ValtionavustusEnvironment = 'prod', desiredCount = 
       pagerdutySecret: new Secret(dependencies, 'pagerduty', {
         secretName: '/pagerduty/cloudwatch',
       }),
+      isFrontendInS3,
     })
   )
 }
@@ -364,6 +369,53 @@ test('only the Slack worker receives stopped VA tasks for classification', () =>
         },
       },
     ],
+  })
+})
+
+describe('virkailija frontend check', () => {
+  test('opens the pages in Firefox every five minutes when the frontend is in S3', () => {
+    createTemplate('prod', 1, { isFrontendInS3: true }).hasResourceProperties(
+      'AWS::Synthetics::Canary',
+      {
+        Name: 'va-virkailija-frontend-prod',
+        BrowserConfigs: [{ BrowserType: 'FIREFOX' }],
+        Code: Match.objectLike({ Handler: 'index.handler' }),
+        RunConfig: Match.objectLike({
+          EnvironmentVariables: { BASE_URL: 'https://virkailija.valtionavustukset.oph.fi' },
+        }),
+        Schedule: Match.objectLike({ Expression: 'rate(5 minutes)' }),
+        StartCanaryAfterCreation: true,
+      }
+    )
+  })
+
+  test('pages on its own, without deploy suppression', () => {
+    const template = createTemplate('prod', 1, { isFrontendInS3: true })
+    const canary = template.getResourceId('AWS::Synthetics::Canary', {
+      Properties: { Name: 'va-virkailija-frontend-prod' },
+    })
+    const topic = topicForWorker(template, 'index.pagerduty')
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'valtionavustukset-virkailija-frontend-broken',
+      Dimensions: [{ Name: 'CanaryName', Value: { Ref: canary } }],
+      Namespace: 'CloudWatchSynthetics',
+      MetricName: 'SuccessPercent',
+      ComparisonOperator: 'LessThanThreshold',
+      Threshold: 100,
+      Period: 300,
+      EvaluationPeriods: 2,
+      TreatMissingData: 'breaching',
+      AlarmActions: [topic],
+      OKActions: [topic],
+    })
+  })
+
+  test('is left out when the backend serves the frontend', () => {
+    createTemplate().resourcePropertiesCountIs(
+      'AWS::Synthetics::Canary',
+      { Name: 'va-virkailija-frontend-prod' },
+      0
+    )
   })
 })
 
