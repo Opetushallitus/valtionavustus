@@ -36,6 +36,10 @@ function createTemplate(): Template {
         virkailijaDomain: 'virkailija.valtionavustukset.oph.fi',
       },
       service,
+      desiredCount: 1,
+      loadBalancerFullName: 'app/va/789',
+      hakijaTargetGroupFullName: 'targetgroup/hakija/123',
+      virkailijaTargetGroupFullName: 'targetgroup/virkailija/456',
       applicationLogGroup: new LogGroup(dependencies, 'log-group'),
       pagerdutySecret: new Secret(dependencies, 'pagerduty', {
         secretName: '/pagerduty/cloudwatch',

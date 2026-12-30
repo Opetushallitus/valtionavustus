@@ -13,23 +13,21 @@ import {
   TreatMissingData,
 } from 'aws-cdk-lib/aws-cloudwatch'
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions'
-import { IBaseService } from 'aws-cdk-lib/aws-ecs'
 import { Rule } from 'aws-cdk-lib/aws-events'
 import { SnsTopic } from 'aws-cdk-lib/aws-events-targets'
 import { ServicePrincipal } from 'aws-cdk-lib/aws-iam'
-import { FilterPattern, ILogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs'
+import { FilterPattern, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
 import { Topic } from 'aws-cdk-lib/aws-sns'
 import type { CfnCanary } from 'aws-cdk-lib/aws-synthetics'
 import { Canary, Code, Runtime, RuntimeFamily, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Environment } from './va-env-stage'
 import { Domains } from './cdn-stack'
+import { configureTaskMonitoring, TaskMonitoringProps } from './task-monitoring'
 import { configureNotificationDelivery } from './notification-delivery'
 
-interface MonitoringStackProps extends cdk.StackProps {
+interface MonitoringStackProps extends cdk.StackProps, TaskMonitoringProps {
   domains: Domains
-  service: IBaseService
-  applicationLogGroup: ILogGroup
   pagerdutySecret: Secret
 }
 
@@ -75,12 +73,14 @@ export class MonitoringStack extends cdk.Stack {
       })
     )
 
-    const deploymentFailureTopic = configureNotificationDelivery(
+    const { slackTopic, slackQueue } = configureNotificationDelivery(
       this,
       scope.env,
       alarmTopic,
       pagerdutySecret
     )
+
+    configureTaskMonitoring(this, props, slackQueue, alarmTopic)
 
     const multiChecksCanary = (
       id: string,
@@ -298,7 +298,7 @@ export class MonitoringStack extends cdk.Stack {
         detail: { eventName: ['SERVICE_DEPLOYMENT_FAILED'] },
         resources: [service.serviceArn],
       },
-      targets: [new SnsTopic(deploymentFailureTopic)],
+      targets: [new SnsTopic(slackTopic)],
     })
   }
 }

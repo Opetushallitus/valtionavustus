@@ -8,7 +8,8 @@ Dev, QA and production use the same routes. Each account stores its own endpoint
 
 | Event | Destination | Secret |
 | --- | --- | --- |
-| Service alarms, including certificate expiry | PagerDuty CloudWatch integration | `/pagerduty/cloudwatch` |
+| Service alarms, including sustained capacity loss, its recovery and certificate expiry | PagerDuty CloudWatch integration | `/pagerduty/cloudwatch` |
+| Each unexpected ECS task stop | Slack incoming webhook | `/slack/monitoring` |
 | Failed ECS deployments and each failed PagerDuty delivery attempt | Slack incoming webhook | `/slack/monitoring` |
 
 Both secrets contain the endpoint in a JSON field named `url`. For Slack, use the incoming webhook for the environment's deployment channel.
@@ -18,6 +19,14 @@ Both secrets contain the endpoint in a JSON field named `url`. For Slack, use th
 ```
 
 The webhook selects the channel. The worker sends only the message text and expects Slack's plain-text `ok` response. If the deployment workflow uses the same webhook, update both secret stores when rotating it.
+
+## Task crashes and capacity
+
+[EventBridge](lib/task-monitoring.ts) sends stopped-task events for the VA service to the Slack queue. The worker reports each essential container exit, out-of-memory termination, failed startup or failed health check, including during deployments. It uses a predefined reason and omits raw ECS error text. Routine replacements and scaling stops stay quiet. There is no crash grouping, deduplication or Slack recovery message. A redelivered event can produce a duplicate.
+
+CloudWatch compares each target group's minimum `HealthyHostCount` with the configured task count. Either group must fall short in 60 out of 60 one-minute periods to trigger the shared PagerDuty alarm. Alternating failures in different groups do not add up. CloudWatch keeps the previous state when it lacks enough data to evaluate a group. Check the public probes separately if the load balancer stops reporting.
+
+PagerDuty receives recovery when neither group is in alarm. One healthy minute can clear a group's 60-of-60 condition. Check both groups in the load balancer dashboard to see current capacity.
 
 ## Failure handling
 
@@ -32,3 +41,5 @@ This route covers VA service alarms. Direct Log4j events and [AWS Health RISK](R
 1. Confirm the environment's destinations and escalation policy. In QA, verify that both an alarm and its recovery reach the correct incident through the forwarded SNS envelope.
 2. Verify that certificate expiry reaches PagerDuty and a failed deployment reaches Slack. Simulate two failed PagerDuty attempts followed by success. Expect two separate Slack messages about delivery failures with no payload or credentials.
 3. Before production cutover, ensure a sustained outage can page during deployments. The existing suppression currently relies on a separate deployment failure notification reaching PagerDuty.
+4. Verify a routine rollout is quiet. Trigger two unexpected task stops and check for two Slack messages with task IDs and log links. Restoring capacity should produce no Slack message.
+5. Verify a shortfall lasting 59 minutes stays quiet and a sustained shortfall triggers one PagerDuty incident at 60 minutes, even if both groups are affected. Check that the incident resolves when both alarms clear.

@@ -59,5 +59,5 @@ export function configureNotificationDelivery(
     SLACK_QUEUE_URL: slackQueue.queueUrl,
   })
   slackQueue.grantSendMessages(pagerduty)
-  return slackTopic
+  return { slackTopic, slackQueue }
 }

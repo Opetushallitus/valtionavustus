@@ -61,6 +61,9 @@ export class VaServiceStack extends cdk.Stack {
   loadbalancer: ApplicationLoadBalancer
   loadbalancerARecord: ARecord
   service: FargateService
+  readonly desiredCount = 1
+  readonly hakijaTargetGroup: ApplicationTargetGroup
+  readonly virkailijaTargetGroup: ApplicationTargetGroup
 
   constructor(scope: Environment, id: string, props: VaServiceStackProps) {
     super(scope, id, props)
@@ -182,7 +185,7 @@ export class VaServiceStack extends cdk.Stack {
 
     const vaService = new FargateService(this, 'va-service', {
       serviceName: 'valtionavustukset',
-      desiredCount: 1,
+      desiredCount: this.desiredCount,
       maxHealthyPercent: 100, // ensure max one process is running even during deployment
       minHealthyPercent: 0, // ensure max one process is running even during deployment
       cluster: cluster,
@@ -286,6 +289,8 @@ export class VaServiceStack extends cdk.Stack {
       action: ListenerAction.forward([hakijaTargetGroup]),
     })
 
+    this.hakijaTargetGroup = hakijaTargetGroup
+    this.virkailijaTargetGroup = virkailijaTargetGroup
     this.loadbalancer = loadBalancer
   }
 }

@@ -102,6 +102,10 @@ const app = new cdk.App()
   new MonitoringStack(dev, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    desiredCount: vaService.desiredCount,
+    loadBalancerFullName: vaService.loadbalancer.loadBalancerFullName,
+    hakijaTargetGroupFullName: vaService.hakijaTargetGroup.targetGroupFullName,
+    virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
     applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })
@@ -199,6 +203,10 @@ const app = new cdk.App()
   new MonitoringStack(qa, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    desiredCount: vaService.desiredCount,
+    loadBalancerFullName: vaService.loadbalancer.loadBalancerFullName,
+    hakijaTargetGroupFullName: vaService.hakijaTargetGroup.targetGroupFullName,
+    virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
     applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })
@@ -294,6 +302,10 @@ const app = new cdk.App()
   new MonitoringStack(prod, 'monitoring', {
     domains: dns.domains,
     service: vaService.service,
+    desiredCount: vaService.desiredCount,
+    loadBalancerFullName: vaService.loadbalancer.loadBalancerFullName,
+    hakijaTargetGroupFullName: vaService.hakijaTargetGroup.targetGroupFullName,
+    virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
     applicationLogGroup: persistentResources.applicationLogGroup,
     pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
   })

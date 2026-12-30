@@ -33,5 +33,5 @@ export async function pagerduty(event) {
 }
 
 export async function slack(event) {
-  await deliverSlack(event.Records[0], process.env.VA_ENV, await credentials(), fetch)
+  await deliverSlack(event.Records[0], process.env.VA_ENV, credentials, fetch)
 }

@@ -39,7 +39,42 @@ export async function deliverAlarm(record, credentials, post, reportFailure) {
   throw new Error(`PagerDuty delivery failed: ${reason}`)
 }
 
+function taskText(body) {
+  const { taskArn, time, service, cluster, logGroup, stopCode, stoppedReason = '' } = body
+  const container = body.containers?.find((c) => c.name === service)
+  // Send only known categories. ECS error text can contain sensitive details.
+  let reason
+  if (/OutOfMemoryError|out of memory/i.test(`${container?.reason} ${stoppedReason}`)) {
+    reason = 'Out of memory'
+  } else if (/failed .*health checks?/i.test(stoppedReason)) {
+    reason = 'Failed health checks'
+  } else if (stopCode === 'EssentialContainerExited') {
+    reason = 'Essential container exited'
+  } else if (stopCode === 'TaskFailedToStart') {
+    reason = 'Task failed to start'
+  } else {
+    // Routine replacements and scale-in can also produce exit 137 or 143.
+    return
+  }
+
+  const task = taskArn.split('/').pop()
+  const release = container?.image?.match(/:([a-zA-Z0-9._-]+)$/)?.[1] ?? 'unknown'
+  const region = process.env.AWS_REGION
+  const consoleUrl = `https://${region}.console.aws.amazon.com`
+  const logPath = [logGroup, 'fargate/' + service + '/' + task].map((s) =>
+    encodeURIComponent(encodeURIComponent(s)).replaceAll('%', '$')
+  )
+  const logs = `${consoleUrl}/cloudwatch/home?region=${region}#logsV2:log-groups/log-group/${logPath[0]}/log-events/${logPath[1]}`
+  const metrics = `${consoleUrl}/ecs/v2/clusters/${cluster}/services/${service}/health?region=${region}`
+  return [
+    `${service} task ${task} stopped unexpectedly at ${time}. ${reason}. Exit code ${container?.exitCode ?? 'unknown'}. Release ${release}.`,
+    `<${logs}|Task logs> · <${metrics}|Service health>`,
+  ].join('\n')
+}
+
 function slackText(body) {
+  if (body.type === 'task-stopped') return taskText(body)
+
   if (body.type === 'pagerduty-delivery-failed') {
     return `PagerDuty delivery failed for ${body.alarm} via CloudWatch at ${body.time} (attempt ${body.attempt}). ${body.reason}.`
   }
@@ -51,7 +86,11 @@ function slackText(body) {
   throw new Error('Unrecognised VA notification')
 }
 
-export async function deliverSlack(record, env, { url }, post) {
+export async function deliverSlack(record, env, credentials, post) {
+  const message = slackText(JSON.parse(record.body))
+  if (!message) return
+
+  const { url } = await credentials()
   const endpoint = URL.parse(url)
   if (
     endpoint?.origin !== 'https://hooks.slack.com' ||
@@ -60,7 +99,7 @@ export async function deliverSlack(record, env, { url }, post) {
     throw new Error('Invalid incoming webhook URL in /slack/monitoring')
   }
 
-  const text = `VA ${env} — ${slackText(JSON.parse(record.body))}`
+  const text = `VA ${env} — ${message}`
   let reason = 'Network error or timeout'
   try {
     const response = await post(endpoint, {
