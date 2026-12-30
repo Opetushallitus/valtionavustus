@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import * as Bacon from 'baconjs'
 import queryString from 'query-string'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import FormController from 'soresu-form/web/form/FormController'
 import { triggerFieldUpdatesForValidation } from 'soresu-form/web/form/FieldUpdateHandler'
 import ResponseParser from 'soresu-form/web/form/ResponseParser'
@@ -141,9 +141,7 @@ const hakemusId = toStringParam(query.hakemus)
 const avustusHakuP = Bacon.fromPromise<HakijaAvustusHaku>(
   HttpUtil.get(VaUrlCreator.avustusHakuApiUrl(avustusHakuId))
 )
-const environmentP = Bacon.fromPromise<EnvironmentApiResponse>(
-  HttpUtil.get(VaUrlCreator.environmentConfigUrl())
-)
+const environmentP = Bacon.fromPromise<EnvironmentApiResponse>(getEnvironment())
 const normalizedHakemusP = Bacon.fromPromise<NormalizedHakemusData>(
   Promise.all([
     HttpUtil.get(`/api/avustushaku/${avustusHakuId}/hakemus/${hakemusId}/normalized`).catch(

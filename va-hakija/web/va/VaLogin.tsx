@@ -8,7 +8,7 @@ import 'soresu-form/web/form/style/theme.css'
 import 'soresu-form/web/form/style/main.css'
 import './style/va-login.css'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import LocalizedString from 'soresu-form/web/form/component/LocalizedString'
 import { DateRangeInfoElement, H1InfoElement } from 'soresu-form/web/form/component/InfoElement'
 import HelpTooltip from 'soresu-form/web/form/component/HelpTooltip'
@@ -216,8 +216,10 @@ const query = QueryString.parse(location.search)
 const urlContent = { parsedQuery: query, location: location }
 const translationsP = Bacon.fromPromise(HttpUtil.get('/translations.json'))
 const avustusHakuId = VaUrlCreator.parseAvustusHakuId(urlContent)
-const avustusHakuP = Bacon.fromPromise(HttpUtil.get(VaUrlCreator.avustusHakuApiUrl(avustusHakuId)))
-const environmentP = Bacon.fromPromise(HttpUtil.get(VaUrlCreator.environmentConfigUrl()))
+const avustusHakuP = Bacon.fromPromise(
+  HttpUtil.get<HakijaAvustusHaku>(VaUrlCreator.avustusHakuApiUrl(avustusHakuId))
+)
+const environmentP = Bacon.fromPromise(getEnvironment())
 
 const initialStateTemplate = {
   translations: translationsP,

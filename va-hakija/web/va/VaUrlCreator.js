@@ -135,10 +135,6 @@ export default class VaUrlCreator extends UrlCreator {
     return '/api/avustushaku/' + avustusHakuId
   }
 
-  static environmentConfigUrl() {
-    return '/environment'
-  }
-
   static chooseInitialLanguage(urlContent) {
     const langQueryParam = urlContent.parsedQuery.lang
     const sanitizedLangQueryParam = langQueryParam && langQueryParam.substring(0, 2)

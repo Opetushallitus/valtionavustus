@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import 'soresu-form/web/form/style/theme.css'
 import './yhteystiedot.css'
 
-import HttpUtil, { HttpResponseError } from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment, HttpResponseError } from 'soresu-form/web/HttpUtil'
 import {
   getTranslationContext,
   TranslationContext,
@@ -39,10 +39,13 @@ const initialLang: Language =
 const yhteystiedotPromise: Promise<Result> =
   !avustushakuId || !userKey
     ? Promise.resolve({ status: 'NOT_FOUND' })
-    : HttpUtil.get<YhteystiedotResponse>(
-        `/api/avustushaku/${avustushakuId}/hakemus/${userKey}/yhteystiedot`
-      ).then(
-        (yhteystiedot): Result => ({ status: 'LOADED', yhteystiedot }),
+    : Promise.all([
+        HttpUtil.get<YhteystiedotResponse>(
+          `/api/avustushaku/${avustushakuId}/hakemus/${userKey}/yhteystiedot`
+        ),
+        getEnvironment(),
+      ]).then(
+        ([yhteystiedot]): Result => ({ status: 'LOADED', yhteystiedot }),
         (e): Result => ({
           status:
             e instanceof HttpResponseError && e.response.status === 404 ? 'NOT_FOUND' : 'ERROR',
