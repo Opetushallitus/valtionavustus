@@ -14,6 +14,7 @@ hakemistossa `soresu-form/web/`.
 Tässä README:ssä on yleiskuvaus palveluista. Lisää dokumentaatiota:
 
 * [Sähköpostien lähetyksen kulku](docs/emails-flow.md)
+* [Hälytysrajat ja ilmoitukset päivystäjälle ja tiimille](docs/monitoring.md)
 
 ## Käsitteitä ja käyttäjärooleja
 
