@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import * as Bacon from 'baconjs'
 import queryString from 'query-string'
 import 'soresu-form/web/form/style/theme.css'
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import FormController from 'soresu-form/web/form/FormController'
 import { triggerFieldUpdatesForValidation } from 'soresu-form/web/form/FieldUpdateHandler'
 import ResponseParser from 'soresu-form/web/form/ResponseParser'
@@ -192,9 +192,7 @@ const avustusHakuId: string = VaUrlCreator.parseAvustusHakuId(urlContent)
 const avustusHakuP = Bacon.fromPromise<HakijaAvustusHaku>(
   HttpUtil.get(VaUrlCreator.avustusHakuApiUrl(avustusHakuId))
 )
-const environmentP = Bacon.fromPromise<EnvironmentApiResponse>(
-  HttpUtil.get(VaUrlCreator.environmentConfigUrl())
-)
+const environmentP = Bacon.fromPromise<EnvironmentApiResponse>(getEnvironment())
 
 function initialStateTemplateTransformation(template: SelvitysAppStateTemplate) {
   template.avustushaku = avustusHakuP

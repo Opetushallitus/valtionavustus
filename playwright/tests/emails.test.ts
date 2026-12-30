@@ -253,6 +253,13 @@ test('sends emails to correct contact and hakemus emails', async ({
     await expect(page.getByText('Yhteystietoja ei löytynyt.')).toBeVisible()
     await expect(yhteystiedotContact).toBeHidden()
   })
+  await test.step('yhteystiedot opens the maintenance page when the backend is down', async () => {
+    const environmentUrl = `${HAKIJA_URL}/environment`
+    await page.route(environmentUrl, (route) => route.fulfill({ status: 503 }))
+    await page.goto(yhteystiedotUrl)
+    await expect(page).toHaveURL(`${HAKIJA_URL}/maintenance-page/index.html`)
+    await page.unroute(environmentUrl)
+  })
   const hakujenHallintaPage = new HakujenHallintaPage(page)
   const paatosPage = PaatosPage(page)
   await paatosPage.navigateTo(avustushakuID)

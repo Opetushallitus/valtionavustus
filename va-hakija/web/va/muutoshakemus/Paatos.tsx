@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import { MuutoshakemusPaatos } from 'soresu-form/web/va/MuutoshakemusPaatos'
 import { PaatosState, MuutoshakemusPaatosResponse } from 'soresu-form/web/va/types/muutoshakemus'
-import { EnvironmentApiResponse } from 'soresu-form/web/va/types/environment'
 import { useTranslations } from 'soresu-form/web/va/i18n/TranslationContext'
 
 import { Query } from './MuutoshakemusApp'
@@ -19,10 +18,10 @@ export const Paatos = ({ query }: { query: Query }) => {
 
   useEffect(() => {
     const fetchData = async () => {
-      const muutoshakemusPaatos = (await HttpUtil.get(
-        `/api/muutoshakemus/paatos/${query['user-key']}`
-      )) as MuutoshakemusPaatosResponse
-      const environment = (await HttpUtil.get(`/environment`)) as EnvironmentApiResponse
+      const [muutoshakemusPaatos, environment] = await Promise.all([
+        HttpUtil.get<MuutoshakemusPaatosResponse>(`/api/muutoshakemus/paatos/${query['user-key']}`),
+        getEnvironment(),
+      ])
       setPaatosState({
         ...muutoshakemusPaatos,
         environment,

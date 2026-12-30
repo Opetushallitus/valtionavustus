@@ -1,3 +1,5 @@
+import { EnvironmentApiResponse } from './va/types/environment'
+
 async function fetchAndParse(
   url: string,
   init?: RequestInit
@@ -98,4 +100,20 @@ export const getHttpResponseErrorStatus = (e: unknown): number | undefined => {
     return e.response.status
   }
   return undefined
+}
+
+const SERVICE_DOWN_STATUSES = [500, 502, 503, 504]
+
+export async function getEnvironment(): Promise<EnvironmentApiResponse> {
+  try {
+    return await HttpUtil.get<EnvironmentApiResponse>('/environment')
+  } catch (error: unknown) {
+    if (
+      error instanceof HttpResponseError &&
+      SERVICE_DOWN_STATUSES.includes(error.response.status)
+    ) {
+      window.location.assign('/maintenance-page/index.html')
+    }
+    throw error
+  }
 }

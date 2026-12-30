@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react'
 import moment from 'moment'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import { MuutoshakemusValues } from 'soresu-form/web/va/MuutoshakemusValues'
 import {
   Muutoshakemus,
@@ -98,7 +98,7 @@ export const MuutoshakemusComponent = ({ query }: { query: Query }) => {
 
   useEffect(() => {
     const fetchProps = async () => {
-      const environmentP = HttpUtil.get(`/environment`)
+      const environmentP = getEnvironment()
       const avustushakuP = HttpUtil.get(`/api/avustushaku/${avustushakuId}`)
       const hakemusP = HttpUtil.get(
         `/api/avustushaku/${avustushakuId}/hakemus/${userKey}/normalized`
