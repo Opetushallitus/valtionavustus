@@ -99,10 +99,7 @@ test.describe.parallel('avustushaku with koulutusosio happy path', () => {
             "#arviointi-tab label[for='set-arvio-status-accepted']"
           )
         ).not.toBeChecked()
-        await hakemustenArviointiPage.page.click(
-          "#arviointi-tab label[for='set-arvio-status-accepted']"
-        )
-        await hakemustenArviointiPage.waitForSave()
+        await hakemustenArviointiPage.setArvioStatus('accepted')
         await expect(
           hakemustenArviointiPage.page.locator(
             "#arviointi-tab label[for='set-arvio-status-accepted']"

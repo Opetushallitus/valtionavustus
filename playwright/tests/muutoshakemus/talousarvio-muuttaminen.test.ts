@@ -103,10 +103,7 @@ const muutosTest = budjettimuutoshakemusTest.extend<BudjettimuutoshakemusFixture
       await expect(hakemustenArviointiPage.arviointiTabLocators().taTili.value).toContainText(
         'Ammatillinen koulutus'
       )
-      await hakemustenArviointiPage.page.click(
-        "#arviointi-tab label[for='set-arvio-status-plausible']"
-      )
-      await hakemustenArviointiPage.waitForSave()
+      await hakemustenArviointiPage.setArvioStatus('plausible')
     })
     await test.step('budget is prefilled correctly', async () => {
       await hakemustenArviointiPage.page.click('label[for="useDetailedCosts-true"]')
@@ -114,10 +111,7 @@ const muutosTest = budjettimuutoshakemusTest.extend<BudjettimuutoshakemusFixture
     })
 
     await fillBudget(hakemustenArviointiPage.page, budget, 'virkailija')
-    await hakemustenArviointiPage.page.click(
-      "#arviointi-tab label[for='set-arvio-status-accepted']"
-    )
-    await hakemustenArviointiPage.waitForSave()
+    await hakemustenArviointiPage.setArvioStatus('accepted')
     const haunTiedotPage = await hakemustenArviointiPage.header.switchToHakujenHallinta()
     await haunTiedotPage.resolveAvustushaku()
 
