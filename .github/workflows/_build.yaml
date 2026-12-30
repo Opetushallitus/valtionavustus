@@ -42,6 +42,12 @@ jobs:
         env:
           BUILDX_CACHE_FROM: type=gha,scope=va-app
           BUILDX_CACHE_TO: type=gha,mode=max,scope=va-app
+      - name: Upload frontend
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: deploy-scripts/dist/frontend
+          if-no-files-found: error
 
   other-tests:
     name: 02-other-tests.sh
@@ -69,6 +75,11 @@ jobs:
         total_shards: [6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download frontend
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: deploy-scripts/dist/frontend
       - name: Run 03-playwright-tests.sh
         run: ./deploy-scripts/03-playwright-tests.sh
         env:

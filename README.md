@@ -119,7 +119,11 @@ Linux-kuvakaappausten päivitys (`task test:update-snapshots`) ja CI käyttävä
 [samaa Playwright-kokoonpanoa](docker-compose-playwright.yml). Päivitys
 käynnistää yhden VA-palvelimen (`va-1`). CI ottaa käyttöön myös toisen
 palvelimen (`va-2`) asetuksella `COMPOSE_PROFILES=multiple-backends`.
-Molemmissa tapauksissa Floci välittää pyynnöt osoitteista `va:8080` ja `va:8081`.
+Molemmissa tapauksissa Flocin CloudFront palvelee osoitteita
+`hakija.valtionavustukset.test:4566` ja `virkailija.valtionavustukset.test:4566`.
+Se hakee JavaScript-paketit ja staattiset tiedostot S3:sta ja välittää muut
+pyynnöt kuormantasaajalle. Frontend ja palvelimen image tulevat skriptistä
+`deploy-scripts/01-build.sh`.
 
 ### Paikalliset palvelut
 
@@ -162,6 +166,11 @@ ajaa myös käsin repositoryn juuressa:
 ``` shell
 npm run build-watch
 ```
+
+Sivujen HTML-pohjat ovat hakemistoissa `va-hakija/web/html` ja
+`va-virkailija/web/html`. Webpack generoi niistä sivut hakemistoon
+`server/resources/public`. Tuotantobuildissa bundlejen nimissä on sisällön
+tiiviste (hash).
 
 ### Backend
 

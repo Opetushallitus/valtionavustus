@@ -28,3 +28,9 @@ function require_built_image {
     docker pull "$image_tag"
   fi
 }
+
+function require_built_frontend {
+  if [[ ! -d "${deploy_dist_dir}frontend" ]]; then
+    fatal "Build the frontend first with deploy-scripts/01-build.sh"
+  fi
+}
