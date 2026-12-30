@@ -28,6 +28,7 @@ import {
 } from 'aws-cdk-lib/aws-synthetics'
 import { Environment } from './va-env-stage'
 import { Domains } from './cdn-stack'
+import { configureHandiMonitoring } from './handi-monitoring'
 import { configureTaskMonitoring, TaskMonitoringProps } from './task-monitoring'
 import { configureNotificationDelivery } from './notification-delivery'
 
@@ -77,6 +78,7 @@ export class MonitoringStack extends cdk.Stack {
     )
 
     configureTaskMonitoring(this, props, slackQueue, alarmTopic)
+    configureHandiMonitoring(this, applicationLogGroup, alarmTopic, scope.env !== 'dev')
 
     const multiChecksCanary = (
       id: string,

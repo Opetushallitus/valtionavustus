@@ -71,7 +71,8 @@
 
 (defn- inc-sent-count! [batch-id]
   (execute!
-   "UPDATE virkailija.payment_batches SET sent_count = sent_count + 1 WHERE id = ?"
+   "UPDATE virkailija.payment_batches SET sent_count = sent_count + 1, send_progress_at = now()
+     WHERE id = ?"
    [batch-id]))
 
 (defn- mark-send-finished!
@@ -259,8 +260,8 @@
               (inc-sent-count! batch-id))
             ;; send-payment! can also return {:success false :value ...} with no :error key at
             ;; all (rondo_service.clj:78), so log whichever of the two is there.
-            (log/error "Failed to send maksatus" (:id payment)
-                       (pr-str (select-keys result [:error :value]))))))
+            (log/warn "Failed to send maksatus" (:id payment)
+                      (pr-str (select-keys result [:error :value]))))))
       (send-batch-emails batch-id)
       (tasmaytysraportti/send-tasmaytysraportti
        avustushaku-id
@@ -277,7 +278,7 @@
   [batch-id total-count]
   (execute!
    "UPDATE virkailija.payment_batches
-       SET send_status = 'sending', sent_count = 0, total_count = ?
+       SET send_status = 'sending', sent_count = 0, total_count = ?, send_progress_at = now()
      WHERE id = ?"
    [total-count batch-id]))
 

@@ -65,14 +65,18 @@
     (fn)
     (catch Exception e
       (if (>= retries max-retries)
-        (log/error e "Job failed after" retries "retries. Giving up until the next scheduled run")
+        (log/warn e "Maksupalaute retrieval failed after" retries "retries")
         (let [delay-ms (calculate-exponential-backoff retries)]
           (log/info e "Job failed after" retries "retries. Retrying again in" (quot delay-ms 1000) "s")
           (Thread/sleep delay-ms)
           (retry-job fn (inc retries)))))))
 
+(defn- fetch-maksupalaute! []
+  (processMaksupalaute)
+  (log/info "Maksupalaute retrieval succeeded"))
+
 (defjob RondoJob [_ctx]
-  (with-job-lock "HandiMaksupalaute" #(retry-job processMaksupalaute 0)))
+  (with-job-lock "HandiMaksupalaute" #(retry-job fetch-maksupalaute! 0)))
 
 (defn schedule-fetch-from-rondo []
   (let [s (qs/start (qs/initialize))

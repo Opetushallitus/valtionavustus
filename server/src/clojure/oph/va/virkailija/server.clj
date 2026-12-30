@@ -22,6 +22,7 @@
             [oph.va.virkailija.payment-batches-data :as payment-batches-data]
             [oph.va.virkailija.notification-scheduler :as notification-scheduler]
             [oph.va.virkailija.rondo-scheduling :as rondo-scheduling]
+            [oph.va.virkailija.handi-monitoring :as handi-monitoring]
             [oph.va.virkailija.muistutus-scheduling :as muistutus-scheduling]
             [oph.va.virkailija.routes :refer [all-routes opintopolku-login-url virkailija-login-url]]
             [oph.va.virkailija.healthcheck :as healthcheck]))
@@ -32,6 +33,7 @@
                                "oph/va/hakija/db/migrations")
   (dbmigrations/migrate "db/migration/virkailija"
                         "oph/va/virkailija/db/migrations")
+  (handi-monitoring/start!)
   (auth/start-background-job-timeout-sessions)
   (when (get-in config [:va-users :use-cache?])
     (va-users/start-background-job-update-va-users-cache))
@@ -48,6 +50,7 @@
 
 (defn- shutdown []
   (log/info "Shutting down...")
+  (handi-monitoring/stop!)
   (auth/stop-background-job-timeout-sessions)
   (if (get-in config [:va-users :use-cache?])
     (va-users/stop-background-job-update-va-users-cache))

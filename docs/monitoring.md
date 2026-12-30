@@ -7,7 +7,9 @@ Page someone when they can help restore service or prevent a failure. Give autom
 | A public health check keeps failing, or a hakija entry page fails to render or load its assets. | **PagerDuty after 15 failed one-minute periods** for the same check. | A brief interruption may clear on its own. Waiting an hour could prevent users from submitting or processing applications. |
 | Hakija or virkailija has fewer healthy targets than expected. | **PagerDuty after 60 minutes.** | Give ECS time to replace a failed task. A persistent shortfall leaves less capacity for the next failure. |
 | One task averages above 85% CPU or memory in all 12 five-minute periods. | **CloudWatch only.** Check the task ID in the alarm. | Sustained high usage helps diagnose a problem. On its own it gives the on-call person no clear action. |
-| A scheduled job keeps failing, a maksuerä makes no progress or Handi remains unavailable. | **PagerDuty after 60 minutes.** No Slack notification for these conditions. | Retries may succeed. An hour without recovery warrants checking what is blocking the work. |
+| A maksatus assigned to a maksuerä remains unsent. | **PagerDuty only after 60 minutes.** | An unassigned maksatus can legitimately wait for a virkailija to start sending. |
+| A maksuerä is still sending and makes no progress. | **PagerDuty only after 60 minutes** since the start or last successful upload. | A large maksuerä can take time while payments are still going through. |
+| No scheduled maksupalaute retrieval succeeded during the Finnish calendar day. | **PagerDuty only at midnight Finnish time** in QA and production. | The daily check catches both exhausted retries and a job that never ran. An empty fetch counts as success. |
 | A public certificate has 14 days or less left, cannot be read or its check stops reporting. | **PagerDuty after two consecutive failed or missing hourly checks.** | Automatic renewal may have failed. Investigate while there is still time to prevent an outage. |
 | A container crashes unexpectedly. | **Slack only, immediately for every crash.** No recovery message. | Even repeated crashes can recover automatically. Page only if availability or capacity crosses its own threshold. |
 | A notification fails to reach PagerDuty. | **Slack immediately for every failed attempt**, including retries. | The on-call person may have missed an alert. Reporting the failure needs a route independent of PagerDuty. |
@@ -18,4 +20,8 @@ The same thresholds apply during deployments. Routine container replacements do 
 
 **Public availability.** Separate [Synthetics canaries](../cdk/lib/monitoring-stack.ts) check `/api/healthcheck` every minute on Finnish hakija, Swedish hakija and virkailija. Two Firefox checks open the Finnish and Swedish hakija entry pages with an empty cache. A health check can succeed while a missing JavaScript bundle leaves the page blank. CloudWatch tracks missing observations separately. One successful minute can clear a check’s alarm. PagerDuty resolves the shared incident when the last failing check recovers. Outages and recoveries stay out of Slack.
 
-**Implementation status.** The scheduled job, maksuerä and Handi rules are planned. [Application error messages](../server/resources/log4j2.xml) still go directly to PagerDuty.
+**Handi payments.** Every five minutes, VA logs the ages and IDs of the oldest unsent maksatus and the maksuerä that has waited longest for progress. Look for `Handi payment monitoring` and confirm receipt in Handi before resending. A manual resend creates a new maksatus version and restarts its timer. The SFTP health check is diagnostic only.
+
+**Maksupalaute.** The 04:00 job logs `Maksupalaute retrieval succeeded` after a successful fetch. A missed run pages about 20 hours later. The alarm clears at the next midnight following a successful run. A new alarm waits 48 hours before evaluating because its log filter cannot see earlier fetches. Dev has no scheduled fetch.
+
+Other [application error messages](../server/resources/log4j2.xml) still go directly to PagerDuty.
