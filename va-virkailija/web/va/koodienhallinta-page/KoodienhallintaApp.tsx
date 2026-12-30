@@ -8,6 +8,7 @@ import { HeaderContainer } from '../common-components/Header'
 import { store } from './store'
 import { VaCode } from './VaCode'
 import { useGetEnvironmentAndUserInfoQuery } from '../apiSlice'
+import { isPääkäyttäjä } from '../authorization'
 import { TalousarviotilienHallinta } from './TalousarviotilienHallinta'
 
 import 'oph-virkailija-style-guide/oph-styles-min.css'
@@ -22,6 +23,16 @@ const KoodienhallintaApp = () => {
     return <LoadingSitePage />
   }
   const { environment, userInfo } = data
+  if (!isPääkäyttäjä(userInfo)) {
+    return (
+      <>
+        <HeaderContainer activeTab="va-code-values" environment={environment} userInfo={userInfo} />
+        <main className="koodienhallinta-body">
+          <h1>Sinulla ei ole käyttöoikeutta tälle sivulle.</h1>
+        </main>
+      </>
+    )
+  }
   return (
     <>
       <HeaderContainer activeTab="va-code-values" environment={environment} userInfo={userInfo} />

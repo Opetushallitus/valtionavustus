@@ -1,9 +1,11 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { getEnvironment } from 'soresu-form/web/HttpUtil'
 import { EnvironmentApiResponse } from 'soresu-form/web/va/types/environment'
 import { Raportointivelvoite } from 'soresu-form/web/va/types'
 import { Message } from './hakemusten-arviointi-page/hakemus-details/ViestiLista'
 import { Lahetys } from './hakujen-hallinta-page/haku-details/Tapahtumaloki'
 import { UserInfo, VaCodeValue } from './types'
+import { getUserInfoOrStartLogin } from './userInfo'
 import {
   CreateTalousarviotili,
   TalousarviotiliWithUsageInfo,
@@ -70,17 +72,12 @@ export const apiSlice = createApi({
       },
       void
     >({
-      queryFn: async (_arg, _queryApi, _extraOpts, baseQuery) => {
+      queryFn: async () => {
         const [environment, userInfo] = await Promise.all([
-          baseQuery('/environment'),
-          baseQuery('api/userinfo'),
+          getEnvironment(),
+          getUserInfoOrStartLogin(),
         ])
-        return {
-          data: {
-            environment: environment.data as EnvironmentApiResponse,
-            userInfo: userInfo.data as UserInfo,
-          },
-        }
+        return { data: { environment, userInfo } }
       },
     }),
     getTalousarvioTilit: builder.query<TalousarviotiliWithUsageInfo[], void>({

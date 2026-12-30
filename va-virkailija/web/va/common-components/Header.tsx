@@ -113,7 +113,7 @@ const Header = ({ activeTab, environment, userInfo, avustushakuId }: HeaderProps
     <div className={styles.header}>
       <div className={styles.headerLinks}>
         <img
-          src="/img/logo-176x50@2x.png"
+          src="/img/logo.png"
           width="142"
           height="40"
           alt="Opetushallitus / Utbildningsstyrelsen"

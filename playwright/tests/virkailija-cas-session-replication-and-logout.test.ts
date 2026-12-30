@@ -3,6 +3,7 @@ import {
   APIResponse,
   BrowserContext,
   expect,
+  Page,
   Response,
   test,
 } from '@playwright/test'
@@ -12,6 +13,13 @@ import { VIRKAILIJA_URL } from '../utils/constants'
 
 const username = 'valtionavustus'
 const backends = ['va-1', 'va-2']
+const virkailijaPages = [
+  '/avustushaku/',
+  '/admin/haku-editor/',
+  '/yhteenveto/avustushaku/1/listaus/1/',
+  '/haku/',
+  '/admin-ui/va-code-values/',
+]
 
 async function vaSessionHeaders(context: BrowserContext) {
   const cookies = await context.cookies(VIRKAILIJA_URL)
@@ -34,6 +42,21 @@ async function loginAndIdentifyBackend(context: BrowserContext) {
     login(context, username),
   ])
   return identifyRespondingBackend(callback)
+}
+
+// S3 serves the pages without a login, but the backend used in tests redirects a logged-out page load to CAS
+async function servePagesWithoutLogin(page: Page) {
+  for (const path of virkailijaPages) {
+    const response = await page.request.get(`${VIRKAILIJA_URL}${path}`, {
+      maxRedirects: 0,
+      failOnStatusCode: true,
+    })
+    const body = await response.text()
+    await page.route(
+      (url) => url.origin === VIRKAILIJA_URL && url.pathname === path,
+      (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body })
+    )
+  }
 }
 
 async function expectSameVirkailijaWithoutRedirect(response: APIResponse) {
@@ -72,7 +95,7 @@ test('the other backend accepts the original virkailija session through the load
   await expectOtherBackendToAcceptOriginalSession(request, loginBackend, originalSessionHeaders)
 })
 
-test('CAS single logout on one backend invalidates the virkailija session on both backends', async ({
+test('CAS single logout on one backend invalidates the virkailija session on both backends, and the next page goes through login', async ({
   page,
   request,
 }) => {
@@ -92,9 +115,47 @@ test('CAS single logout on one backend invalidates the virkailija session on bot
     expect(await sessionStatus(backend)).toBe(200)
   }
 
+  await servePagesWithoutLogin(page)
+
   // CAS sends one back-channel logout through the load balancer. Keep the VA cookie intact.
   await page.goto(`${opintopolkuUrl}/cas/logout`)
   for (const backend of backends) {
     await expect.poll(() => sessionStatus(backend), { message: `Logout on ${backend}` }).toBe(401)
   }
+
+  await test.step('an API request is refused instead of redirected to login', async () => {
+    const response = await request.get(`${VIRKAILIJA_URL}/api/userinfo`, {
+      headers,
+      maxRedirects: 0,
+    })
+    expect(response.status()).toBe(401)
+  })
+
+  await test.step('a logged-out page asks only who the user is before it opens the login', async () => {
+    const apiPaths: string[] = []
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/api/')) {
+        apiPaths.push(pathname)
+      }
+    })
+
+    for (const path of virkailijaPages) {
+      // Ends the requests of the previous page, so that only this page's are counted
+      await page.goto('about:blank')
+      apiPaths.length = 0
+      await page.goto(`${VIRKAILIJA_URL}${path}`)
+      await expect(page.locator('#username')).toBeVisible()
+      expect(apiPaths, `API requests of ${path}`).toEqual(['/api/userinfo'])
+    }
+  })
+
+  await test.step('login returns to the page it was started from', async () => {
+    const haku = `${VIRKAILIJA_URL}/haku/?search=avustus`
+    await page.goto(haku)
+    await page.locator('#username').fill(username)
+    await page.locator('#password').fill('test')
+    await page.locator('#submitBtn').click()
+    await expect(page).toHaveURL(haku)
+  })
 })
