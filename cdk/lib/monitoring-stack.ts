@@ -6,7 +6,6 @@ import { Duration } from 'aws-cdk-lib'
 import {
   Alarm,
   AlarmRule,
-  AlarmState,
   ComparisonOperator,
   CompositeAlarm,
   Metric,
@@ -33,9 +32,6 @@ interface MonitoringStackProps extends cdk.StackProps, TaskMonitoringProps {
 
 // aws-cdk-lib 2.269.0 only ships constants up to syn-nodejs-3.1.
 const CANARY_RUNTIME = new Runtime('syn-nodejs-5.2', RuntimeFamily.NODEJS)
-
-const HEALTHCHECK_PATH = '/api/healthcheck'
-const HEALTHCHECK_INTERVAL = Duration.minutes(5)
 
 // ACM renews automatically 60 days before expiry, so anything still unrenewed
 // this close to the deadline means renewal itself is broken.
@@ -86,9 +82,9 @@ export class MonitoringStack extends cdk.Stack {
       id: string,
       canaryName: string,
       schedule: Schedule,
+      domainList: string[],
       step: (domain: string) => Record<string, unknown>
     ) => {
-      const domainList = [domains.hakijaDomain, domains.hakijaDomainSv, domains.virkailijaDomain]
       const directory = fs.mkdtempSync(path.join(os.tmpdir(), `${canaryName}-`))
       fs.writeFileSync(
         path.join(directory, 'blueprint-config.json'),
@@ -125,22 +121,63 @@ export class MonitoringStack extends cdk.Stack {
       return canary
     }
 
-    const canary = multiChecksCanary(
-      'health-check-canary',
-      `va-health-check-${scope.env}`,
-      Schedule.rate(HEALTHCHECK_INTERVAL),
-      (domain) => ({
-        checkerType: 'HTTP',
-        url: `https://${domain}${HEALTHCHECK_PATH}`,
-        httpMethod: 'GET',
-        assertions: [{ type: 'STATUS_CODE', operator: 'EQUALS', value: 200 }],
+    const outageAlarm = (name: string, host: string) => {
+      const period = Duration.minutes(1)
+      const canary = multiChecksCanary(
+        `${name}-health-check`,
+        `va-${name}-${scope.env}`,
+        Schedule.rate(period),
+        [host],
+        (domain) => ({
+          checkerType: 'HTTP',
+          url: `https://${domain}/api/healthcheck`,
+          httpMethod: 'GET',
+          assertions: [{ type: 'STATUS_CODE', operator: 'EQUALS', value: 200 }],
+        })
+      )
+
+      // A failed check still reports a sample. Track absent samples in
+      // CloudWatch without paging anyone for a monitoring gap.
+      new Alarm(this, `${name}-probe-gap`, {
+        alarmName: `valtionavustukset-${name}-probe-gap`,
+        alarmDescription: `Check the Synthetics canary runs and logs for ${host}.`,
+        metric: canary.metricSuccessPercent({ period, statistic: 'SampleCount' }),
+        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
+        threshold: 1,
+        evaluationPeriods: 2,
+        treatMissingData: TreatMissingData.BREACHING,
       })
-    )
+
+      return new Alarm(this, `${name}-unreachable`, {
+        alarmName: `valtionavustukset-${name}-unreachable`,
+        alarmDescription: `Check https://${host}/api/healthcheck, DNS, TLS and target health.`,
+        metric: canary.metricSuccessPercent({ period, statistic: 'Average' }),
+        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
+        threshold: 100,
+        evaluationPeriods: 15,
+        datapointsToAlarm: 15,
+        treatMissingData: TreatMissingData.IGNORE,
+      })
+    }
+
+    const paging = new CompositeAlarm(this, 'site-unreachable-paging-alarm', {
+      compositeAlarmName: PUBLISHING_ALARM_NAMES.siteUnreachable,
+      alarmDescription:
+        'A public health check failed for 15 one-minute periods. Check the triggering hostname, target health and the latest deployment.',
+      alarmRule: AlarmRule.anyOf(
+        outageAlarm('hakija-fi', domains.hakijaDomain),
+        outageAlarm('hakija-sv', domains.hakijaDomainSv),
+        outageAlarm('virkailija', domains.virkailijaDomain)
+      ),
+    })
+    paging.addAlarmAction(new SnsAction(alarmTopic))
+    paging.addOkAction(new SnsAction(alarmTopic))
 
     const certificateCanary = multiChecksCanary(
       'certificate-check-canary',
       `va-certificate-check-${scope.env}`,
       Schedule.rate(Duration.hours(1)),
+      [domains.hakijaDomain, domains.hakijaDomainSv, domains.virkailijaDomain],
       (domain) => ({
         checkerType: 'SSL',
         hostname: domain,
@@ -154,51 +191,6 @@ export class MonitoringStack extends cdk.Stack {
         ],
       })
     )
-
-    const outageAlarm = new Alarm(this, 'site-unreachable-alarm', {
-      alarmName: 'valtionavustukset-site-unreachable',
-      alarmDescription: [
-        'One or more public Valtionavustukset endpoints stopped answering /api/healthcheck with 200.',
-        `Suppressed while an ECS deployment is in progress; see ${PUBLISHING_ALARM_NAMES.siteUnreachable}.`,
-      ].join(' '),
-      metric: canary.metricSuccessPercent({ period: HEALTHCHECK_INTERVAL, statistic: 'Average' }),
-      comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-      threshold: 100,
-      evaluationPeriods: 2,
-      datapointsToAlarm: 2,
-      treatMissingData: TreatMissingData.BREACHING,
-    })
-
-    const deploymentInProgressAlarm = new Alarm(this, 'deployment-in-progress-alarm', {
-      alarmName: 'valtionavustukset-deployment-in-progress',
-      alarmDescription:
-        'More than one ECS deployment exists, meaning a rollout is under way. Not a fault; used only to suppress outage paging.',
-      metric: new Metric({
-        namespace: 'ECS/ContainerInsights',
-        metricName: 'DeploymentCount',
-        dimensionsMap: {
-          ClusterName: service.cluster.clusterName,
-          ServiceName: service.serviceName,
-        },
-        statistic: 'Maximum',
-        period: Duration.minutes(1),
-      }),
-      comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    })
-
-    const pagingAlarm = new CompositeAlarm(this, 'site-unreachable-paging-alarm', {
-      compositeAlarmName: PUBLISHING_ALARM_NAMES.siteUnreachable,
-      alarmRule: AlarmRule.fromAlarm(outageAlarm, AlarmState.ALARM),
-      actionsSuppressor: deploymentInProgressAlarm,
-      // A deploy takes the site down for ~6 min. The wait period has to outlast the lag
-      // before ECS/ContainerInsights publishes DeploymentCount, or the rollout pages anyway.
-      actionsSuppressorWaitPeriod: Duration.minutes(5),
-      actionsSuppressorExtensionPeriod: Duration.minutes(5),
-    })
-    pagingAlarm.addAlarmAction(new SnsAction(alarmTopic))
 
     const certificateAlarm = new Alarm(this, 'certificate-expiring-alarm', {
       alarmName: PUBLISHING_ALARM_NAMES.certificateExpiring,

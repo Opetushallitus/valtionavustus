@@ -20,6 +20,14 @@ Both secrets contain the endpoint in a JSON field named `url`. For Slack, use th
 
 The webhook selects the channel. The worker sends only the message text and expects Slack's plain-text `ok` response. If the deployment workflow uses the same webhook, update both secret stores when rotating it.
 
+## Public availability
+
+Each public hostname has its own [Synthetics canary](lib/monitoring-stack.ts). It requests `/api/healthcheck` over HTTPS every minute and expects HTTP 200 within ten seconds. The hourly certificate check runs separately.
+
+CloudWatch evaluates each canary’s `SuccessPercent` independently. All 15 one-minute periods must be below 100% to trigger that host’s alarm. One successful period can clear it. The shared `valtionavustukset-site-unreachable-paging` alarm pages through PagerDuty when any host enters alarm and resolves when the last affected host recovers. Deployments follow the same rules.
+
+Missing samples do not count as failures. CloudWatch can use older samples across a gap and keeps the previous state when it lacks enough data. A separate `probe-gap` alarm tracks missing samples without sending notifications. Check the affected canary’s runs and logs if it fires.
+
 ## Task crashes and capacity
 
 [EventBridge](lib/task-monitoring.ts) sends stopped-task events for the VA service to the Slack queue. The worker reports each essential container exit, out-of-memory termination, failed startup or failed health check, including during deployments. It uses a predefined reason and omits raw ECS error text. Routine replacements and scaling stops stay quiet. There is no crash grouping, deduplication or Slack recovery message. A redelivered event can produce a duplicate.
@@ -40,6 +48,6 @@ This route covers VA service alarms. Direct Log4j events and [AWS Health RISK](R
 
 1. Confirm the environment's destinations and escalation policy. In QA, verify that both an alarm and its recovery reach the correct incident through the forwarded SNS envelope.
 2. Verify that certificate expiry reaches PagerDuty and a failed deployment reaches Slack. Simulate two failed PagerDuty attempts followed by success. Expect two separate Slack messages about delivery failures with no payload or credentials.
-3. Before production cutover, ensure a sustained outage can page during deployments. The existing suppression currently relies on a separate deployment failure notification reaching PagerDuty.
+3. During a QA rollout, verify that 14 failed periods stay quiet and 15 on one host trigger a page. Verify that one successful period on each affected host resolves the same incident without Slack messages. Check that a stopped canary produces a monitoring gap without paging for downtime.
 4. Verify a routine rollout is quiet. Trigger two unexpected task stops and check for two Slack messages with task IDs and log links. Restoring capacity should produce no Slack message.
 5. Verify a shortfall lasting 59 minutes stays quiet and a sustained shortfall triggers one PagerDuty incident at 60 minutes, even if both groups are affected. Check that the incident resolves when both alarms clear.

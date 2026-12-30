@@ -48,19 +48,20 @@ function createTemplate(): Template {
   )
 }
 
-describe('health check canary', () => {
+const publicChecks = ['hakija-fi', 'hakija-sv', 'virkailija']
+
+describe('public health checks', () => {
   const template = createTemplate()
 
-  test('uses the multi checks blueprint instead of a handler', () => {
-    template.hasResourceProperties('AWS::Synthetics::Canary', {
-      Code: Match.objectLike({
-        BlueprintTypes: ['multi-checks'],
-        Handler: Match.absent(),
-      }),
-      RuntimeVersion: 'syn-nodejs-5.2',
-      Name: 'va-health-check-prod',
-      Schedule: Match.objectLike({ Expression: 'rate(5 minutes)' }),
-    })
+  test('runs one Synthetics canary per public hostname every minute', () => {
+    for (const name of publicChecks) {
+      template.hasResourceProperties('AWS::Synthetics::Canary', {
+        Name: `va-${name}-prod`,
+        Code: Match.objectLike({ BlueprintTypes: ['multi-checks'], Handler: Match.absent() }),
+        Schedule: Match.objectLike({ Expression: 'rate(1 minute)' }),
+        StartCanaryAfterCreation: true,
+      })
+    }
   })
 })
 
@@ -75,51 +76,74 @@ describe('blueprint step names', () => {
 describe('outage alarm', () => {
   const template = createTemplate()
 
-  test('needs two consecutive failed runs before alarming', () => {
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: 'valtionavustukset-site-unreachable',
-      Namespace: 'CloudWatchSynthetics',
-      MetricName: 'SuccessPercent',
-      ComparisonOperator: 'LessThanThreshold',
-      Threshold: 100,
-      Period: 300,
-      EvaluationPeriods: 2,
-      DatapointsToAlarm: 2,
-      TreatMissingData: 'breaching',
-    })
-  })
-
-  test('treats a missing deployment metric as no deployment', () => {
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: 'valtionavustukset-deployment-in-progress',
-      Namespace: 'ECS/ContainerInsights',
-      MetricName: 'DeploymentCount',
-      ComparisonOperator: 'GreaterThanThreshold',
-      Threshold: 1,
-      TreatMissingData: 'notBreaching',
-    })
-  })
-
-  test('is suppressed while a deployment is in progress', () => {
-    template.hasResourceProperties('AWS::CloudWatch::CompositeAlarm', {
-      AlarmName: 'valtionavustukset-site-unreachable-paging',
-      ActionsSuppressor: Match.anyValue(),
-      ActionsSuppressorWaitPeriod: 300,
-      ActionsSuppressorExtensionPeriod: 300,
-      AlarmActions: Match.anyValue(),
-    })
-  })
-
-  test('neither canary alarm pages directly, so a deploy cannot slip past the suppressor', () => {
-    for (const alarmName of [
-      'valtionavustukset-site-unreachable',
-      'valtionavustukset-deployment-in-progress',
-    ]) {
+  test('requires 15 failed one-minute periods for the same canary', () => {
+    for (const name of publicChecks) {
+      const canary = template.getResourceId('AWS::Synthetics::Canary', {
+        Properties: { Name: `va-${name}-prod` },
+      })
       template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-        AlarmName: alarmName,
+        AlarmName: `valtionavustukset-${name}-unreachable`,
+        Dimensions: [{ Name: 'CanaryName', Value: { Ref: canary } }],
+        Namespace: 'CloudWatchSynthetics',
+        MetricName: 'SuccessPercent',
+        Statistic: 'Average',
+        ComparisonOperator: 'LessThanThreshold',
+        Threshold: 100,
+        Period: 60,
+        EvaluationPeriods: 15,
+        DatapointsToAlarm: 15,
+        TreatMissingData: 'ignore',
         AlarmActions: Match.absent(),
+        OKActions: Match.absent(),
       })
     }
+  })
+
+  test('records missing canary samples separately without paging', () => {
+    template.resourcePropertiesCountIs(
+      'AWS::CloudWatch::Alarm',
+      {
+        MetricName: 'SuccessPercent',
+        Statistic: 'SampleCount',
+        Period: 60,
+        EvaluationPeriods: 2,
+        TreatMissingData: 'breaching',
+        AlarmActions: Match.absent(),
+        OKActions: Match.absent(),
+      },
+      3
+    )
+  })
+
+  test('pages and resolves through PagerDuty even during deployments', () => {
+    const topic = topicForWorker(template, 'index.pagerduty')
+    template.hasResourceProperties('AWS::CloudWatch::CompositeAlarm', {
+      AlarmName: 'valtionavustukset-site-unreachable-paging',
+      ActionsSuppressor: Match.absent(),
+      AlarmActions: [topic],
+      OKActions: [topic],
+    })
+    template.resourcePropertiesCountIs(
+      'AWS::CloudWatch::Alarm',
+      { MetricName: 'DeploymentCount' },
+      0
+    )
+  })
+
+  test('combines only the three independent outage alarms', () => {
+    const [page] = Object.values(
+      template.findResources('AWS::CloudWatch::CompositeAlarm', {
+        Properties: { AlarmName: 'valtionavustukset-site-unreachable-paging' },
+      })
+    )
+    const rule = JSON.stringify(page.Properties.AlarmRule)
+    for (const name of publicChecks) {
+      const id = template.getResourceId('AWS::CloudWatch::Alarm', {
+        Properties: { AlarmName: `valtionavustukset-${name}-unreachable` },
+      })
+      assert.ok(rule.includes(id))
+    }
+    assert.equal(rule.match(/ OR /g)?.length, 2)
   })
 })
 
