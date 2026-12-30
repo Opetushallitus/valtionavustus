@@ -18,6 +18,9 @@
       (throw (Exception. (format "Server is already running %s:%d" host port))))
     (catch IOException e)))
 
+;; Both servers stop one after the other, and running jobs must still fit in the 120 s ECS stopTimeout.
+(def ^:private running-requests-timeout-ms 10000)
+
 (defn start-server [{:keys [host port routes on-startup on-shutdown threads attachment-max-size]}]
   (fail-if-server-running host port)
   (on-startup)
@@ -33,7 +36,7 @@
                                (on-shutdown)))]
     ;; Return stop-function with our own shutdown
     (fn []
-      (stop)
+      (stop :timeout running-requests-timeout-ms)
       (check-and-shutdown))))
 
 (defn- log-response [{:keys [info error]} request {:keys [status]} elapsed-ms]
