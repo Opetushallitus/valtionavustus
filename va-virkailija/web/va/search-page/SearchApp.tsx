@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import moment from 'moment'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import { EnvironmentApiResponse } from 'soresu-form/web/va/types/environment'
 
 import { AvustushakuV2, HakemusV2, UserInfo } from '../types'
 import { HeaderContainer } from '../common-components/Header'
 import HakemusArviointiStatuses from '../HakemusArviointiStatuses'
+import { getUserInfoOrStartLogin } from '../userInfo'
 
 import 'oph-virkailija-style-guide/oph-styles-min.css'
 import 'soresu-form/web/form/style/theme.css'
@@ -26,8 +27,8 @@ const SearchApp = () => {
   useEffect(() => {
     async function fetchNeeded() {
       const [environment, userInfo] = await Promise.all([
-        HttpUtil.get(`/environment`),
-        HttpUtil.get(`/api/userinfo`),
+        getEnvironment(),
+        getUserInfoOrStartLogin(),
       ])
       setData({ environment, userInfo })
     }

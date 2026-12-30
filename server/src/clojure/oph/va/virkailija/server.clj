@@ -9,6 +9,7 @@
             [oph.va.virkailija.db.migrations :as dbmigrations]
             [oph.va.hakija.db.migrations :as hakija-dbmigrations]
             [buddy.auth.backends.session :as buddy-session]
+            [clojure.string :as string]
             [clojure.tools.logging :as log]
             [clojurewerkz.quartzite.scheduler :as qs]
             [oph.common.logging :as logging]
@@ -24,8 +25,9 @@
             [oph.va.virkailija.rondo-scheduling :as rondo-scheduling]
             [oph.va.virkailija.handi-monitoring :as handi-monitoring]
             [oph.va.virkailija.muistutus-scheduling :as muistutus-scheduling]
-            [oph.va.virkailija.routes :refer [all-routes opintopolku-login-url virkailija-login-url]]
-            [oph.va.virkailija.healthcheck :as healthcheck]))
+            [oph.va.virkailija.routes :refer [all-routes redirect-to-cas-login]]
+            [oph.va.virkailija.healthcheck :as healthcheck]
+            [ring.util.http-response :refer [content-type unauthorized]]))
 
 (defn- startup [config]
   (log/info "Starting va-virkailija with configuration" (logging/config-for-log config))
@@ -66,14 +68,13 @@
   (if-let [original-query-string (:query-string original-request)]
     (str "?" original-query-string)))
 
-(defn- redirect-to-login [request]
-  (let [original-url (str (:uri request) (query-string-for-redirect-location request))
-        return-url virkailija-login-url]
-    {:status  302
-     :headers {"Location" (str opintopolku-login-url return-url)
-               "Content-Type" "text/plain"}
-     :body    (str "Access to " (:uri request) " is not authorized, redirecting to login")
-     :session {:original-url original-url}}))
+(defn- opens-page? [request]
+  (string/includes? (get-in request [:headers "accept"] "") "text/html"))
+
+(defn- require-login [request]
+  (if (opens-page? request)
+    (redirect-to-cas-login (str (:uri request) (query-string-for-redirect-location request)))
+    (content-type (unauthorized "Login required") "text/plain")))
 
 (defn- any-access [_] true)
 
@@ -111,7 +112,7 @@
                 {:pattern #".*"
                  :handler authenticated-access
                  :on-error (fn [request _]
-                             (redirect-to-login request))}]})))
+                             (require-login request))}]})))
 
 (defn- wrap-test-backend-header [handler]
   (if-let [hostname (when (get-in config [:test-apis :enabled?]) (System/getenv "HOSTNAME"))]
@@ -131,13 +132,13 @@
                      (assoc-in [:session :cookie-attrs :same-site] :lax) ; required for CAS initiated redirection
                      (assoc-in [:session :cookie-attrs :secure]
                                (-> config :server :require-https?)))
-        hakija-url (clojure.string/join "" (drop-last (-> config :server :url :fi)))
+        hakija-url (string/join "" (drop-last (-> config :server :url :fi)))
         handler (as-> #'all-routes h
                   (with-authentication h)
                   (auth/wrap-request-identity h)
                   (ring-session-timeout/wrap-absolute-session-timeout
                    h {:timeout (-> config :server :session-timeout-in-s)
-                      :timeout-handler redirect-to-login})
+                      :timeout-handler require-login})
                   (wrap-defaults h defaults)
                   (server/wrap-logger h)
                   (server/wrap-cache-control h)

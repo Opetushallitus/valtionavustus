@@ -63,6 +63,10 @@
   (when-not *compile-files*
     (str (-> config :server :virkailija-url) "/login/cas")))
 
+(defn redirect-to-cas-login [original-url]
+  (-> (resp/redirect (str opintopolku-login-url virkailija-login-url))
+      (assoc :session {:original-url original-url})))
+
 (defn- on-healthcheck []
   (log/info "virkailija healthcheck")
   (if (virkailija-db/health-check)
@@ -166,18 +170,12 @@
      :query-params [{hakemus :- s/Str nil},{preview :- s/Str "false"}]
      (on-selvitys avustushaku-id hakemus selvitys-type preview))
 
-   (compojure-api/context "/admin-ui/va-code-values" []
-     (compojure-api/GET "*" request
-       (va-code-values-routes/with-admin request
-         (return-html "virkailija/codevalues.html")
-         (resp/status (return-html "virkailija/unauthorized.html") 401))))
+   (compojure/GET "/admin-ui/va-code-values*" [] (return-html "virkailija/codevalues.html"))
 
    (compojure-api/GET "/admin-ui/search/" [search order]
      (if (:and search order)
        (resp/redirect (str "/haku/" "?" (codec/form-encode {:search search :order order})))
        (resp/redirect "/haku/")))
-
-   va-routes/logo-route
 
    (compojure-route/resources "/" {:mime-types {"html" "text/html; charset=utf-8"}})
 
@@ -677,6 +675,9 @@
   (let [original-url (-> request :session :original-url)]
     (if original-url original-url "/")))
 
+(defn- path-on-this-site? [url]
+  (some? (re-matches #"/(?![/\\])\P{Cntrl}*" url)))
+
 (defn- redirect-to-loggged-out-page [request extra-query-params]
   (resp/redirect (str "/login/logged-out" (query-string-for-login (:query-params request) extra-query-params ["ticket" :ticket]))))
 
@@ -705,6 +706,11 @@
     (authentication/cas-initiated-logout logoutRequest)
     (-> (ok)
         (assoc :session nil)))
+
+  (compojure-api/GET "/start" []
+    :query-params [{return-to :- s/Str "/"}]
+    :summary "Log in with CAS and return to the given page"
+    (redirect-to-cas-login (if (path-on-this-site? return-to) return-to "/")))
 
   (compojure-api/undocumented
    (compojure/GET "/logout" request

@@ -11,9 +11,8 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import { Hakemus } from 'soresu-form/web/va/types'
-import { EnvironmentApiResponse } from 'soresu-form/web/va/types/environment'
 
 import { HeaderContainer, HeaderSaveStatus } from '../common-components/Header'
 import {
@@ -43,7 +42,7 @@ import { initialize } from './arviointiReducer'
 import 'soresu-form/web/form/style/theme.css'
 import './../style/main.css'
 import './hakemusten-arviointi.css'
-import { UserInfo } from '../types'
+import { getUserInfoOrStartLogin } from '../userInfo'
 import LoadingSitePage from '../common-components/LoadingSitePage'
 import ErrorBoundary from '../common-components/ErrorBoundary'
 import { ExcelLatauslinkki } from './ExcelLatauslinkki'
@@ -208,11 +207,17 @@ function LoadingWrapper() {
   useEffect(() => {
     let unmounted = false
     async function loadData() {
-      const [environment, userInfo, helpTexts] = await Promise.all([
-        HttpUtil.get<EnvironmentApiResponse>('/environment'),
-        HttpUtil.get<UserInfo>('/api/userinfo'),
-        HttpUtil.get<Record<string, string>>('/api/help-texts/all'),
+      const [environment, userInfo] = await Promise.all([
+        getEnvironment(),
+        getUserInfoOrStartLogin(),
       ])
+      void store.dispatch(
+        initialize({
+          avustushakuId: getAsNumberOrUndefined(avustushakuId),
+          hakemusId: getAsNumberOrUndefined(hakemusId),
+        })
+      )
+      const helpTexts = await HttpUtil.get<Record<string, string>>('/api/help-texts/all')
       const initialData = {
         environment,
         userInfo,
@@ -248,13 +253,6 @@ const getAsNumberOrUndefined = (value: unknown): number | undefined => {
   const maybeNum = Number(value)
   return isNaN(maybeNum) ? undefined : maybeNum
 }
-
-store.dispatch(
-  initialize({
-    avustushakuId: getAsNumberOrUndefined(avustushakuId),
-    hakemusId: getAsNumberOrUndefined(hakemusId),
-  })
-)
 
 root.render(
   <ErrorBoundary>

@@ -1,6 +1,6 @@
 import { test as baseTest, expect } from '../../fixtures/authenticatedTest'
 import { KoodienhallintaPage } from '../../pages/virkailija/koodienHallintaPage'
-import { switchUserIdentityTo, expectToBeDefined } from '../../utils/util'
+import { switchUserIdentityTo } from '../../utils/util'
 import { navigate } from '../../utils/navigate'
 
 const test = baseTest.extend<{
@@ -25,16 +25,33 @@ test.describe('Koodienhallinta', () => {
   })
 
   test('koodienhallinta tab can not be navigated to by non admin user', async ({ page }) => {
-    const response = await navigate(page, '/admin-ui/va-code-values/')
-    expectToBeDefined(response)
-    expect(response.status()).toEqual(200)
+    const noAccess = page.getByRole('heading', {
+      name: 'Sinulla ei ole käyttöoikeutta tälle sivulle.',
+    })
+    const yearInput = page.getByLabel('Vuosi', { exact: true })
+    const apiPaths: string[] = []
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/api/')) {
+        apiPaths.push(pathname)
+      }
+    })
+
+    await navigate(page, '/admin-ui/va-code-values/')
+    await expect(yearInput).toBeVisible()
+    await expect(noAccess).toBeHidden()
+    await expect.poll(() => apiPaths).toContain('/api/v2/va-code-values')
 
     await navigate(page, '/')
     await switchUserIdentityTo(page, 'viivivirkailija')
 
-    const responseForNonAdmin = await navigate(page, '/admin-ui/va-code-values/')
-    expectToBeDefined(responseForNonAdmin)
-    expect(responseForNonAdmin.status()).toEqual(401)
+    // Ends the requests of the previous page, so that only this page's are counted
+    await page.goto('about:blank')
+    apiPaths.length = 0
+    await navigate(page, '/admin-ui/va-code-values/')
+    await expect(noAccess).toBeVisible()
+    await expect(yearInput).toBeHidden()
+    expect(apiPaths).toEqual(['/api/userinfo'])
   })
 
   test('deleting code works', async ({ page, koodienhallintaPage }) => {

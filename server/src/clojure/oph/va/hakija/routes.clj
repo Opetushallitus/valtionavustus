@@ -356,8 +356,6 @@
    (compojure/GET "/statsunderstod/:avustushaku-id/forhandsvisning/:hakemus" [] (return-html "hakija/index.html"))
    (compojure/GET "/statsunderstod/:avustushaku-id/" [] (return-html "hakija/login.html"))
 
-   va-routes/logo-route
-
    (compojure-route/resources "/statsunderstod/:avustushaku-id/" {:mime-types {"html" "text/html; charset=utf-8"}})
    (compojure-route/resources "/" {:mime-types {"html" "text/html; charset=utf-8"}})
    (compojure-route/not-found "<p>Page not found.</p>")))

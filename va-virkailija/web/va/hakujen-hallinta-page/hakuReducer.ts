@@ -18,7 +18,7 @@ import {
   Liite,
   Payment,
 } from 'soresu-form/web/va/types'
-import HttpUtil from 'soresu-form/web/HttpUtil'
+import HttpUtil, { getEnvironment } from 'soresu-form/web/HttpUtil'
 import _ from 'lodash'
 import FormUtil from 'soresu-form/web/form/FormUtil'
 import { createHakuSaveQueue } from './hakuSaveQueue'
@@ -38,6 +38,7 @@ import {
 } from 'soresu-form/web/va/i18n/dateformat'
 import { HakujenHallintaRootState } from './hakujenHallintaStore'
 import { TalousarviotiliWithUsageInfo } from '../koodienhallinta-page/types'
+import { getUserInfoOrStartLogin } from '../userInfo'
 
 export interface TalousarviotiliWithKoulutusasteet extends TalousarviotiliWithUsageInfo {
   koulutusasteet: string[]
@@ -241,23 +242,15 @@ export const fetchInitialState = createAsyncThunk<
   void,
   { state: HakujenHallintaRootState }
 >('haku/fetchInitialState', async () => {
-  const [
-    hakuList,
-    userInfo,
-    environment,
-    codeOptions,
-    lainsaadantoOptions,
-    decisionLiitteet,
-    helpTexts,
-  ] = await Promise.all([
-    HttpUtil.get<VirkailijaAvustushaku[]>('/api/avustushaku/listing'),
-    HttpUtil.get<UserInfo>('/api/userinfo'),
-    HttpUtil.get<EnvironmentApiResponse>('/environment'),
-    HttpUtil.get<VaCodeValue[]>('/api/v2/va-code-values/'),
-    HttpUtil.get<LainsaadantoOption[]>('/api/avustushaku/lainsaadanto-options'),
-    HttpUtil.get('/api/paatos/liitteet'),
-    HttpUtil.get<HelpTexts>('/api/help-texts/all'),
-  ])
+  const [environment, userInfo] = await Promise.all([getEnvironment(), getUserInfoOrStartLogin()])
+  const [hakuList, codeOptions, lainsaadantoOptions, decisionLiitteet, helpTexts] =
+    await Promise.all([
+      HttpUtil.get<VirkailijaAvustushaku[]>('/api/avustushaku/listing'),
+      HttpUtil.get<VaCodeValue[]>('/api/v2/va-code-values/'),
+      HttpUtil.get<LainsaadantoOption[]>('/api/avustushaku/lainsaadanto-options'),
+      HttpUtil.get('/api/paatos/liitteet'),
+      HttpUtil.get<HelpTexts>('/api/help-texts/all'),
+    ])
   const modifiedHakuList = hakuList.map(appendDefaultAvustuksenAlkamisAndPaattymispaivaIfMissing)
   return {
     hakuList: modifiedHakuList,
