@@ -16,6 +16,10 @@ export interface EnvironmentApiResponse {
     fi: string
     sv: string
   }
+  opintopolku?: {
+    url: string
+    'permission-request': string
+  }
   'dont-send-loppuselvityspyynto-to-virkailija'?: LegacyFeatureFlag
   payments: LegacyFeatureFlag & { 'delete-payments?': boolean }
 }

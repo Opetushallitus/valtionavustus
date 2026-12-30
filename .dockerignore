@@ -9,3 +9,5 @@
 
 ./server/resources/public/hakija/js/
 ./server/resources/public/virkailija/js/
+./server/resources/public/hakija/*.html
+./server/resources/public/virkailija/*.html
