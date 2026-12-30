@@ -26,7 +26,9 @@ Each public hostname has its own [Synthetics canary](lib/monitoring-stack.ts). I
 
 Two [Firefox canaries](lib/assets/hakija-page/check.mjs) open `/avustushaku/1/` on Finnish hakija and `/statsunderstod/1/` on Swedish hakija every minute. The root URLs redirect away from hakija in QA and production. Each run starts with an empty cache and gives the page ten seconds to show the email field, submit button and logo and load its resources. It never submits the form.
 
-Check the canary logs for failing paths and HTTP status codes. The page depends on the application bundles, API responses, images, stylesheets and fonts, including externally hosted fonts. If the avustushaku API returns 404, verify that avustushaku 1 still exists. A closed avustushaku works because the page still displays the disabled form.
+Where the frontend comes from S3, a third [Firefox canary](lib/assets/virkailija-frontend/check.mjs) opens the virkailija pages every five minutes without logging in. Each application page must run its JavaScript and start the login, and `/login/logged-out` must render. It answers `/login/start` itself, so a CAS outage doesn't fail the check. It doesn't cover anything behind the login. The `valtionavustukset-virkailija-frontend-broken` alarm pages after two consecutive failed or missing checks.
+
+Check the canary logs for failing paths and HTTP status codes. The hakija page depends on the application bundles, API responses, images, stylesheets and fonts, including externally hosted fonts. If the avustushaku API returns 404, verify that avustushaku 1 still exists. A closed avustushaku works because the page still displays the disabled form.
 
 CloudWatch evaluates each canary’s `SuccessPercent` independently. All 15 one-minute periods must be below 100% to trigger that check’s alarm. One successful period can clear it. The shared `valtionavustukset-site-unreachable-paging` alarm pages through PagerDuty when any check enters alarm and resolves when the last affected check recovers. Deployments follow the same rules.
 

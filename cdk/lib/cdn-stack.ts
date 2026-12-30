@@ -2,16 +2,26 @@ import * as cdk from 'aws-cdk-lib'
 import * as path from 'node:path'
 import {
   AllowedMethods,
+  type BehaviorOptions,
   CachePolicy,
   Distribution,
+  Function,
+  type FunctionAssociation,
+  FunctionCode,
+  FunctionEventType,
+  FunctionRuntime,
+  HeadersFrameOption,
   OriginAccessIdentity,
   OriginProtocolPolicy,
   OriginRequestPolicy,
+  ResponseHeadersPolicy,
+  S3OriginAccessControl,
   SSLMethod,
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront'
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
-import { Bucket } from 'aws-cdk-lib/aws-s3'
+import { AnyPrincipal, Effect, PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
+import { Bucket, BucketPolicy, type IBucket } from 'aws-cdk-lib/aws-s3'
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
 import { Environment } from './va-env-stage'
 import { ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53'
@@ -37,7 +47,30 @@ interface CdnStackProps extends cdk.StackProps {
   domains: Domains
   zones: HostedZones
   sslCertificate: Certificate
+  frontendBucket?: IBucket
 }
+
+const BUNDLE_PATHS = ['/hakija/js/*', '/virkailija/js/*']
+const STATIC_FILE_PATHS = [
+  '/favicon.ico',
+  '/robots.txt',
+  '/img/*',
+  '/hakija/img/*',
+  '/virkailija/img/*',
+  '/liitteet/*',
+]
+// The function in page-routing.js picks the page for each of these
+const PAGE_PATHS = [
+  '/avustushaku/*',
+  '/statsunderstod/*',
+  '/muutoshakemus',
+  '/muutoshakemus/paatos',
+  '/admin/*',
+  '/yhteenveto/*',
+  '/haku/*',
+  '/admin-ui/va-code-values*',
+  '/login/logged-out',
+]
 
 export class CdnStack extends cdk.Stack {
   cdnDistribution: Distribution
@@ -45,7 +78,7 @@ export class CdnStack extends cdk.Stack {
   constructor(scope: Environment, id: string, props: CdnStackProps) {
     super(scope, id, props)
 
-    const { domains, zones, loadBalancerARecord, sslCertificate } = props
+    const { domains, zones, loadBalancerARecord, sslCertificate, frontendBucket } = props
     const { hakijaDomain, hakijaDomainSv, virkailijaDomain } = domains
     const { hakijaZone, hakijaZoneSv, virkailijaZone } = zones
 
@@ -66,6 +99,10 @@ export class CdnStack extends cdk.Stack {
     staticPagesBucket.grantRead(oai)
 
     /* ---------- CDN --------------- */
+    const maskedPathLogging = frontendBucket
+      ? [this.viewerRequestFunction('log-masked-path')]
+      : undefined
+
     this.cdnDistribution = new Distribution(this, 'va-cdn-distribution', {
       domainNames: [hakijaDomain, hakijaDomainSv, virkailijaDomain],
       certificate: sslCertificate,
@@ -79,6 +116,7 @@ export class CdnStack extends cdk.Stack {
         originRequestPolicy: OriginRequestPolicy.ALL_VIEWER,
         cachePolicy: CachePolicy.CACHING_DISABLED,
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        functionAssociations: maskedPathLogging,
       },
       errorResponses: [
         { httpStatus: 500, responsePagePath: '/maintenance-page/index.html' },
@@ -95,9 +133,16 @@ export class CdnStack extends cdk.Stack {
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: CachePolicy.CACHING_DISABLED,
         },
+        ...(frontendBucket
+          ? this.frontendBehaviors(frontendBucket, domains, maskedPathLogging)
+          : {}),
       },
       enableIpv6: false,
     })
+
+    if (frontendBucket) {
+      this.allowOnlyCdnToRead(frontendBucket)
+    }
 
     /* ---------- CDN DNS Records --------------- */
     new ARecord(this, 'cdn-hakija-fi-a-alias-record', {
@@ -118,5 +163,100 @@ export class CdnStack extends cdk.Stack {
       target: RecordTarget.fromAlias(new CloudFrontTarget(this.cdnDistribution)),
       comment: 'CDN A record "alias" for virkailija',
     })
+  }
+
+  private viewerRequestFunction(name: string): FunctionAssociation {
+    return {
+      function: new Function(this, name, {
+        code: FunctionCode.fromFile({ filePath: path.join(__dirname, `assets/${name}.js`) }),
+        runtime: FunctionRuntime.JS_2_0,
+      }),
+      eventType: FunctionEventType.VIEWER_REQUEST,
+    }
+  }
+
+  private frontendBehaviors(
+    bucket: IBucket,
+    domains: Domains,
+    maskedPathLogging?: FunctionAssociation[]
+  ): Record<string, BehaviorOptions> {
+    const { originAccessControlId } = new S3OriginAccessControl(this, 'frontend-access-control')
+    // withOriginAccessControl would add the policy to the bucket's stack, and the stacks would depend on each other
+    const origin = origins.S3BucketOrigin.withBucketDefaults(bucket, { originAccessControlId })
+
+    const file: BehaviorOptions = {
+      origin,
+      allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+      viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+      responseHeadersPolicy: this.frontendHeaders(domains),
+      functionAssociations: maskedPathLogging,
+    }
+    const page: BehaviorOptions = {
+      ...file,
+      cachePolicy: CachePolicy.CACHING_DISABLED,
+      functionAssociations: [this.viewerRequestFunction('page-routing')],
+    }
+
+    return Object.fromEntries([
+      ...[...BUNDLE_PATHS, ...STATIC_FILE_PATHS].map((pattern) => [pattern, file]),
+      ...PAGE_PATHS.map((pattern) => [pattern, page]),
+    ])
+  }
+
+  // The same headers as the backend adds in oph.common.server
+  private frontendHeaders(domains: Domains): ResponseHeadersPolicy {
+    const ownSites = Object.values(domains)
+      .map((domain) => `https://${domain}`)
+      .join(' ')
+
+    return new ResponseHeadersPolicy(this, 'frontend-headers', {
+      securityHeadersBehavior: {
+        contentSecurityPolicy: {
+          contentSecurityPolicy: [
+            `default-src 'self' ${ownSites}`,
+            `connect-src 'self' ${ownSites}`,
+            "object-src 'none'",
+            'font-src *',
+            "style-src * 'unsafe-inline'",
+            "style-src-attr * 'unsafe-inline'",
+            "style-src-elem * 'unsafe-inline'",
+            'img-src * data:',
+            'report-uri /api/healthcheck/csp-report',
+          ].join('; '),
+          override: true,
+        },
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(365),
+          includeSubdomains: true,
+          override: true,
+        },
+        frameOptions: { frameOption: HeadersFrameOption.SAMEORIGIN, override: true },
+        contentTypeOptions: { override: true },
+      },
+      customHeadersBehavior: {
+        customHeaders: [{ header: 'X-Robots-Tag', value: 'noindex', override: true }],
+      },
+    })
+  }
+
+  private allowOnlyCdnToRead(bucket: IBucket) {
+    const policy = new BucketPolicy(this, 'frontend-bucket-policy', { bucket })
+    policy.document.addStatements(
+      new PolicyStatement({
+        principals: [new ServicePrincipal('cloudfront.amazonaws.com')],
+        // Without ListBucket S3 answers 403 instead of 404 for a missing file
+        actions: ['s3:GetObject', 's3:ListBucket'],
+        resources: [bucket.bucketArn, bucket.arnForObjects('*')],
+        conditions: { StringEquals: { 'AWS:SourceArn': this.cdnDistribution.distributionArn } },
+      }),
+      new PolicyStatement({
+        effect: Effect.DENY,
+        principals: [new AnyPrincipal()],
+        actions: ['s3:*'],
+        resources: [bucket.bucketArn, bucket.arnForObjects('*')],
+        conditions: { Bool: { 'aws:SecureTransport': 'false' } },
+      })
+    )
   }
 }

@@ -3,7 +3,8 @@ import { Environment } from './va-env-stage'
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs'
 import { aws_kms, aws_s3, Duration, RemovalPolicy } from 'aws-cdk-lib'
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager'
-import { Bucket } from 'aws-cdk-lib/aws-s3'
+import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3'
+import { PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
 
 export class PersistentResourcesStack extends cdk.Stack {
   databasePasswordSecret: Secret
@@ -13,6 +14,7 @@ export class PersistentResourcesStack extends cdk.Stack {
   ansibleVaultSecrets: Secret
   applicationLogGroup: LogGroup
   loadBalancerAccessLogBucket: Bucket
+  cdnAccessLogBucket: Bucket
 
   constructor(
     scope: Environment,
@@ -52,6 +54,30 @@ export class PersistentResourcesStack extends cdk.Stack {
         },
       ],
     })
+
+    this.cdnAccessLogBucket = new Bucket(this, 'cdn-access-logs', {
+      bucketName: `oph-va-cdn-access-logs-${scope.env}`,
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      encryption: aws_s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      lifecycleRules: [{ expiration: Duration.days(365) }],
+    })
+    this.cdnAccessLogBucket.addToResourcePolicy(
+      new PolicyStatement({
+        principals: [new ServicePrincipal('delivery.logs.amazonaws.com')],
+        actions: ['s3:PutObject'],
+        resources: [this.cdnAccessLogBucket.arnForObjects('*')],
+        conditions: {
+          StringEquals: {
+            's3:x-amz-acl': 'bucket-owner-full-control',
+            'aws:SourceAccount': this.account,
+          },
+          ArnLike: {
+            'aws:SourceArn': `arn:aws:logs:us-east-1:${this.account}:delivery-source:*`,
+          },
+        },
+      })
+    )
 
     /* Manually set via AWS Console */
     this.pagerdutyApiSecrets = new Secret(this, 'pagerduty-events-api-secrets', {

@@ -35,10 +35,13 @@ import { configureNotificationDelivery } from './notification-delivery'
 interface MonitoringStackProps extends cdk.StackProps, TaskMonitoringProps {
   domains: Domains
   pagerdutySecret: Secret
+  isFrontendInS3?: boolean
 }
 
 // aws-cdk-lib 2.269.0 only ships constants up to syn-nodejs-3.1.
 const CANARY_RUNTIME = new Runtime('syn-nodejs-5.2', RuntimeFamily.NODEJS)
+
+const FRONTEND_CHECK_INTERVAL = Duration.minutes(5)
 
 // ACM renews automatically 60 days before expiry, so anything still unrenewed
 // this close to the deadline means renewal itself is broken.
@@ -49,6 +52,7 @@ const PUBLISHING_ALARM_NAMES = {
   certificateExpiring: 'valtionavustukset-certificate-expiring',
   dbPoolExhausted: 'valtionavustukset-db-pool-exhausted',
   emailRetryMissing: 'valtionavustukset-email-retry-missing',
+  virkailijaFrontendBroken: 'valtionavustukset-virkailija-frontend-broken',
 }
 
 // The blueprint schema requires stepName to match ^[a-zA-Z][a-zA-Z0-9_-]*$, so dots are out.
@@ -58,7 +62,7 @@ export class MonitoringStack extends cdk.Stack {
   constructor(scope: Environment, id: string, props: MonitoringStackProps) {
     super(scope, id, props)
 
-    const { domains, service, applicationLogGroup, pagerdutySecret } = props
+    const { domains, service, applicationLogGroup, pagerdutySecret, isFrontendInS3 } = props
 
     const alarmTopic = new Topic(this, 'alarm-topic', {
       topicName: 'valtionavustukset-alarms',
@@ -238,6 +242,35 @@ export class MonitoringStack extends cdk.Stack {
       treatMissingData: TreatMissingData.BREACHING,
     })
     certificateAlarm.addAlarmAction(new SnsAction(alarmTopic))
+
+    if (isFrontendInS3) {
+      const virkailijaFrontendCanary = new Canary(this, 'virkailija-frontend-check', {
+        canaryName: `va-virkailija-frontend-${scope.env}`,
+        runtime: Runtime.SYNTHETICS_NODEJS_PLAYWRIGHT_6_0,
+        browserConfigs: [BrowserType.FIREFOX],
+        schedule: Schedule.rate(FRONTEND_CHECK_INTERVAL),
+        environmentVariables: { BASE_URL: `https://${domains.virkailijaDomain}` },
+        test: {
+          code: Code.fromAsset(path.join(__dirname, 'assets', 'virkailija-frontend')),
+          handler: 'index.handler',
+        },
+      })
+      const virkailijaFrontendAlarm = new Alarm(this, 'virkailija-frontend-broken-alarm', {
+        alarmName: PUBLISHING_ALARM_NAMES.virkailijaFrontendBroken,
+        alarmDescription: `A virkailija page did not start the login, the logged-out page did not render, or the canary stopped reporting. The logs of the canary va-virkailija-frontend-${scope.env} name the page. Compare the bundles in S3 with the latest deployment.`,
+        metric: virkailijaFrontendCanary.metricSuccessPercent({
+          period: FRONTEND_CHECK_INTERVAL,
+          statistic: 'Average',
+        }),
+        comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
+        threshold: 100,
+        evaluationPeriods: 2,
+        datapointsToAlarm: 2,
+        treatMissingData: TreatMissingData.BREACHING,
+      })
+      virkailijaFrontendAlarm.addAlarmAction(new SnsAction(alarmTopic))
+      virkailijaFrontendAlarm.addOkAction(new SnsAction(alarmTopic))
+    }
 
     // Hikari logs this every 30 s: "db-pool - Before cleanup stats (total=20/20, idle=0/10, active=20, waiting=3)".
     // Its other stats lines also show waiting threads while the pool is only growing.

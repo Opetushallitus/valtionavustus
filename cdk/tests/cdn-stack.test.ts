@@ -1,0 +1,189 @@
+import { describe, it, test } from 'node:test'
+import * as assert from 'node:assert/strict'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import * as vm from 'node:vm'
+import * as cdk from 'aws-cdk-lib'
+import { Match, Template } from 'aws-cdk-lib/assertions'
+import { Certificate } from 'aws-cdk-lib/aws-certificatemanager'
+import { ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53'
+import { Bucket } from 'aws-cdk-lib/aws-s3'
+import { CdnStack } from '../lib/cdn-stack'
+import { Environment } from '../lib/va-env-stage'
+
+function loadCloudFrontFunction(fileName: string) {
+  const loggedPaths: string[] = []
+  const context: vm.Context = vm.createContext({
+    cf: { logCustomData: (data: string) => loggedPaths.push(data) },
+  })
+  const source = fs.readFileSync(path.join(__dirname, '../lib/assets', fileName), 'utf8')
+  vm.runInContext(source.replace("import cf from 'cloudfront'", ''), context)
+
+  function handle(host: string, uri: string) {
+    return context.handler({ request: { uri, headers: { host: { value: host } } } })
+  }
+  return { handle, loggedPaths }
+}
+
+function createCdnTemplate({ frontendInS3 }: { frontendInS3: boolean }): Template {
+  process.env.AWS_ACCOUNT_ID_DEV = '12345'
+  process.env.AWS_ACCOUNT_ID_QA = '54321'
+  process.env.AWS_ACCOUNT_ID_PROD = '67890'
+  process.env.REVISION = 'test'
+  const env = new Environment(new cdk.App(), 'dev')
+  const resources = new cdk.Stack(env, 'resources')
+  const zone = new PublicHostedZone(resources, 'zone', { zoneName: 'example.com' })
+
+  return Template.fromStack(
+    new CdnStack(env, 'cdn', {
+      domains: {
+        hakijaDomain: 'hakija.example.com',
+        hakijaDomainSv: 'hakija-sv.example.com',
+        virkailijaDomain: 'virkailija.example.com',
+      },
+      zones: { hakijaZone: zone, hakijaZoneSv: zone, virkailijaZone: zone },
+      loadBalancerARecord: new ARecord(resources, 'load-balancer', {
+        zone,
+        target: RecordTarget.fromIpAddresses('192.0.2.1'),
+      }),
+      sslCertificate: new Certificate(resources, 'certificate', { domainName: 'example.com' }),
+      frontendBucket: frontendInS3 ? new Bucket(resources, 'frontend') : undefined,
+    })
+  )
+}
+
+describe('CDN with the frontend in S3', () => {
+  const template = createCdnTemplate({ frontendInS3: true })
+
+  it('lets only this distribution read the bucket, and only over TLS', () => {
+    template.hasResourceProperties('AWS::S3::BucketPolicy', {
+      PolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Effect: 'Allow',
+            Principal: { Service: 'cloudfront.amazonaws.com' },
+            Action: ['s3:GetObject', 's3:ListBucket'],
+            Condition: { StringEquals: { 'AWS:SourceArn': Match.anyValue() } },
+          }),
+          Match.objectLike({
+            Effect: 'Deny',
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+          }),
+        ],
+      },
+    })
+  })
+
+  function runsFunction(name: string) {
+    const [functionId] = Object.keys(
+      template.findResources('AWS::CloudFront::Function', {
+        Properties: { Name: Match.stringLikeRegexp(name) },
+      })
+    )
+    return [
+      {
+        EventType: 'viewer-request',
+        FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
+      },
+    ]
+  }
+
+  it('routes pages, and logs the masked path of bundles and backend requests', () => {
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: {
+        DefaultCacheBehavior: Match.objectLike({
+          FunctionAssociations: runsFunction('logmaskedpath'),
+        }),
+        CacheBehaviors: Match.arrayWith([
+          Match.objectLike({
+            PathPattern: '/hakija/js/*',
+            FunctionAssociations: runsFunction('logmaskedpath'),
+          }),
+          Match.objectLike({
+            PathPattern: '/avustushaku/*',
+            FunctionAssociations: runsFunction('pagerouting'),
+          }),
+        ]),
+      },
+    })
+  })
+})
+
+describe('CDN without the frontend in S3', () => {
+  it('serves only the maintenance page from S3', () => {
+    createCdnTemplate({ frontendInS3: false }).hasResourceProperties(
+      'AWS::CloudFront::Distribution',
+      {
+        DistributionConfig: {
+          DefaultCacheBehavior: Match.objectLike({ FunctionAssociations: Match.absent() }),
+          CacheBehaviors: [Match.objectLike({ PathPattern: '/maintenance-page/*' })],
+        },
+      }
+    )
+  })
+})
+
+describe('masked path in the access log', () => {
+  const userKey = `3fa91c${'0123456789abcdef'.repeat(4).slice(0, 54)}b27e`
+  const token = `77d0e2${'fedcba9876543210'.repeat(4).slice(0, 54)}9c41`
+
+  for (const fileName of ['log-masked-path.js', 'page-routing.js']) {
+    test(`${fileName} shows only the ends of access keys`, () => {
+      const { handle, loggedPaths } = loadCloudFrontFunction(fileName)
+      handle('hakija.example.com', `/avustushaku/1/hakemus/${userKey}/yhteystiedot`)
+      handle('hakija.example.com', `/api/${userKey}/tokens/${token}/validate/`)
+      handle('hakija.example.com', '/hakija/js/commons.3d80c0b9f1bf1ffc7204.js')
+      assert.deepEqual(loggedPaths, [
+        '/avustushaku/1/hakemus/3fa91c***b27e/yhteystiedot',
+        '/api/3fa91c***b27e/tokens/77d0e2***9c41/validate/',
+        '/hakija/js/commons.3d80c0b9f1bf1ffc7204.js',
+      ])
+    })
+  }
+
+  test('log-masked-path.js passes the request on unchanged', () => {
+    const { handle } = loadCloudFrontFunction('log-masked-path.js')
+    const uri = `/api/avustushaku/1/hakemus/${userKey}/muutoshakemus`
+    assert.equal(handle('hakija.example.com', uri).uri, uri)
+  })
+})
+
+describe('page routing', () => {
+  const HAKIJA = 'dev.valtionavustukset.oph.fi'
+  const HAKIJA_SV = 'dev.statsunderstod.oph.fi'
+  const VIRKAILIJA = 'dev.virkailija.valtionavustukset.oph.fi'
+
+  const { handle: route } = loadCloudFrontFunction('page-routing.js')
+
+  const pages = [
+    [HAKIJA, '/avustushaku/1/', '/hakija/login.html'],
+    [HAKIJA, '/avustushaku/1/nayta', '/hakija/index.html'],
+    [HAKIJA, '/avustushaku/1/esikatselu', '/hakija/index.html'],
+    [HAKIJA, '/avustushaku/1/esikatselu/abc', '/hakija/index.html'],
+    [HAKIJA, '/avustushaku/1/loppuselvitys', '/hakija/selvitys.html'],
+    [HAKIJA, '/avustushaku/1/valiselvitys/esikatselu/2', '/hakija/selvitys.html'],
+    [HAKIJA, '/avustushaku/1/hakemus/abc/yhteystiedot', '/hakija/yhteystiedot.html'],
+    [HAKIJA, '/muutoshakemus', '/hakija/muutoshakemus.html'],
+    [HAKIJA, '/muutoshakemus/paatos', '/hakija/muutoshakemus.html'],
+    [HAKIJA_SV, '/statsunderstod/1/', '/hakija/login.html'],
+    [HAKIJA_SV, '/statsunderstod/1/visa', '/hakija/index.html'],
+    [HAKIJA_SV, '/statsunderstod/1/forhandsvisning/abc', '/hakija/index.html'],
+    [VIRKAILIJA, '/avustushaku/1/hakemus/2/arviointi/', '/virkailija/index.html'],
+    [VIRKAILIJA, '/admin/haku-editor/', '/virkailija/admin.html'],
+    [VIRKAILIJA, '/yhteenveto/avustushaku/1/', '/virkailija/summary.html'],
+    [VIRKAILIJA, '/haku/', '/virkailija/search.html'],
+    [VIRKAILIJA, '/admin-ui/va-code-values/', '/virkailija/codevalues.html'],
+    [VIRKAILIJA, '/login/logged-out', '/virkailija/login.html'],
+  ]
+
+  for (const [host, uri, page] of pages) {
+    test(`${host}${uri} opens ${page}`, () => {
+      assert.equal(route(host, uri).uri, page)
+    })
+  }
+
+  test('unknown pages are not found', () => {
+    assert.equal(route(HAKIJA, '/avustushaku/1/tuntematon').statusCode, 404)
+    assert.equal(route(HAKIJA, '/admin/haku-editor/').statusCode, 404)
+  })
+})
