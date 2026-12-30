@@ -27,7 +27,7 @@ function createTemplate(): Template {
 describe('GitHub Actions AWS authentication', () => {
   test('uses a supported runtime for the generated OIDC provider handler', () => {
     createTemplate().hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs24.x',
+      Runtime: 'nodejs26.x',
     })
   })
 })
