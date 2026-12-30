@@ -14,12 +14,15 @@ import { VIRKAILIJA_URL } from '../utils/constants'
 const username = 'valtionavustus'
 const backends = ['va-1', 'va-2']
 const virkailijaPages = [
-  '/avustushaku/',
+  '/avustushaku/1/',
   '/admin/haku-editor/',
   '/yhteenveto/avustushaku/1/listaus/1/',
   '/haku/',
   '/admin-ui/va-code-values/',
 ]
+
+// Chromium treats a page served by page.route as public and blocks its requests to the local test network
+test.use({ launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] } })
 
 async function vaSessionHeaders(context: BrowserContext) {
   const cookies = await context.cookies(VIRKAILIJA_URL)
@@ -47,10 +50,8 @@ async function loginAndIdentifyBackend(context: BrowserContext) {
 // S3 serves the pages without a login, but the backend used in tests redirects a logged-out page load to CAS
 async function servePagesWithoutLogin(page: Page) {
   for (const path of virkailijaPages) {
-    const response = await page.request.get(`${VIRKAILIJA_URL}${path}`, {
-      maxRedirects: 0,
-      failOnStatusCode: true,
-    })
+    const response = await page.request.get(`${VIRKAILIJA_URL}${path}`, { maxRedirects: 0 })
+    expect(response.status(), `Status of ${path}`).toBe(200)
     const body = await response.text()
     await page.route(
       (url) => url.origin === VIRKAILIJA_URL && url.pathname === path,
