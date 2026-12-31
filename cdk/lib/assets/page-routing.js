@@ -1,24 +1,6 @@
 import cf from 'cloudfront'
 
-const hakijaPages = [
-  [/^\/avustushaku\/[^/]+\/$/, 'login'],
-  [/^\/avustushaku\/[^/]+\/(nayta|esikatselu(\/[^/]+)?)$/, 'index'],
-  [/^\/avustushaku\/[^/]+\/(loppuselvitys|valiselvitys)(\/esikatselu(\/[^/]+)?)?$/, 'selvitys'],
-  [/^\/avustushaku\/[^/]+\/hakemus\/[^/]+\/yhteystiedot$/, 'yhteystiedot'],
-  [/^\/statsunderstod\/[^/]+\/$/, 'login'],
-  [/^\/statsunderstod\/[^/]+\/(visa|forhandsvisning\/[^/]+)$/, 'index'],
-  [/^\/muutoshakemus(\/paatos)?$/, 'muutoshakemus'],
-]
-
-const virkailijaPages = [
-  [/^\/avustushaku\//, 'index'],
-  [/^\/admin\//, 'admin'],
-  [/^\/yhteenveto\//, 'summary'],
-  [/^\/haku\//, 'search'],
-  [/^\/admin-ui\/va-code-values/, 'codevalues'],
-  [/^\/login\/logged-out$/, 'login'],
-]
-
+// frontend-pages.ts adds hakijaPages and virkailijaPages to this code
 function handler(event) {
   const request = event.request
   // The same masking as in log-masked-path.js, because an address pattern can have only one viewer request function
@@ -26,7 +8,7 @@ function handler(event) {
 
   const isVirkailija = request.headers.host.value.includes('virkailija.')
   const pages = isVirkailija ? virkailijaPages : hakijaPages
-  const page = pages.find((candidate) => candidate[0].test(request.uri))
+  const page = pages.find((candidate) => candidate.address.test(request.uri))
 
   if (!page) {
     return {
@@ -37,6 +19,6 @@ function handler(event) {
     }
   }
 
-  request.uri = `/${isVirkailija ? 'virkailija' : 'hakija'}/${page[1]}.html`
+  request.uri = `/${isVirkailija ? 'virkailija' : 'hakija'}/${page.page}.html`
   return request
 }
