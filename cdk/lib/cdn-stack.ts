@@ -11,6 +11,7 @@ import {
   FunctionEventType,
   FunctionRuntime,
   HeadersFrameOption,
+  HeadersReferrerPolicy,
   OriginAccessIdentity,
   OriginProtocolPolicy,
   OriginRequestPolicy,
@@ -251,7 +252,8 @@ export class CdnStack extends cdk.Stack {
     ])
   }
 
-  // The same headers as the backend adds in oph.common.server
+  // The same headers as the backend adds in oph.common.server. Referrer-Policy is only here,
+  // and it keeps access keys in page addresses from other sites.
   private frontendHeaders(domains: Domains): ResponseHeadersPolicy {
     const ownSites = Object.values(domains)
       .map((domain) => `https://${domain}`)
@@ -280,6 +282,7 @@ export class CdnStack extends cdk.Stack {
         },
         frameOptions: { frameOption: HeadersFrameOption.SAMEORIGIN, override: true },
         contentTypeOptions: { override: true },
+        referrerPolicy: { referrerPolicy: HeadersReferrerPolicy.SAME_ORIGIN, override: true },
       },
       customHeadersBehavior: {
         customHeaders: [{ header: 'X-Robots-Tag', value: 'noindex', override: true }],
