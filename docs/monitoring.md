@@ -7,6 +7,7 @@ Page someone when they can help restore service or prevent a failure. Give autom
 | A public health check keeps failing, or a hakija entry page fails to render or load its assets. | **PagerDuty after 15 failed one-minute periods** for the same check. | A brief interruption may clear on its own. Waiting an hour could prevent users from submitting or processing applications. |
 | Hakija or virkailija has fewer healthy targets than expected. | **PagerDuty after 60 minutes.** | Give ECS time to replace a failed task. A persistent shortfall leaves less capacity for the next failure. |
 | One task averages above 85% CPU or memory in all 12 five-minute periods. | **CloudWatch only.** Check the task ID in the alarm. | Sustained high usage helps diagnose a problem. On its own it gives the on-call person no clear action. |
+| No task completes a scheduled email retry scan. | **PagerDuty after 60 minutes** without a completion, including missing logs. | Saved emails can accumulate silently if the retry worker stops. |
 | A maksatus remains unsent in a maksuerä with a recorded send status. | **PagerDuty only after 60 minutes.** | A migration assigned some legacy payments to batches before VA tracked sending. The monitor skips batches with a null `send_status`. |
 | A maksuerä is still sending and makes no progress. | **PagerDuty only after 60 minutes** since the start or last successful upload. | A large maksuerä can take time while payments are still going through. |
 | No scheduled maksupalaute retrieval succeeded during the Finnish calendar day. | **PagerDuty only at midnight Finnish time** in QA and production. | The daily check catches both exhausted retries and a job that never ran. An empty fetch counts as success. |
@@ -19,6 +20,8 @@ Page someone when they can help restore service or prevent a failure. Give autom
 The same thresholds apply during deployments. Routine container replacements do not count as crashes.
 
 **Public availability.** Separate [Synthetics canaries](../cdk/lib/monitoring-stack.ts) check `/api/healthcheck` every minute on Finnish hakija, Swedish hakija and virkailija. Two Firefox checks open the Finnish and Swedish hakija entry pages with an empty cache. A health check can succeed while a missing JavaScript bundle leaves the page blank. CloudWatch tracks missing observations separately. One successful minute can clear a check’s alarm. PagerDuty resolves the shared incident when the last failing check recovers. Outages and recoveries stay out of Slack.
+
+**Email retries.** The [scheduled job](../server/src/clojure/oph/va/virkailija/email.clj#L652) runs every minute. Search all task logs for `Email retry scan completed`. An empty scan or a scan that handled individual delivery failures counts. Manual retries and lock skips do not count. Check log delivery, Quartz, the `EmailRetry` lock and database access. The alarm waits an hour on creation and clears on the first reported completion. Individual delivery failures retain their existing error reporting.
 
 **Handi payments.** Every five minutes, VA logs the ages and IDs of the oldest unsent maksatus and the maksuerä that has waited longest for progress. Look for `Handi payment monitoring` and confirm receipt in Handi before resending. A manual resend creates a new maksatus version and restarts its timer. The SFTP health check is diagnostic only.
 

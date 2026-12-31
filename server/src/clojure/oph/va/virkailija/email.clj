@@ -649,8 +649,12 @@
     (email/try-send-email!
      (email/message lang type (:receivers payments-info) subject body))))
 
-(defjob EmailRetryJob [ctx]
-  (with-job-lock "EmailRetry" email/retry-sending-failed-emails))
+(defjob EmailRetryJob [_ctx]
+  (with-job-lock
+    "EmailRetry"
+    (fn []
+      (email/retry-sending-failed-emails)
+      (log/info "Email retry scan completed"))))
 
 (defn start-persistent-retry-job []
   (qs/schedule
