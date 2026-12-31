@@ -1,16 +1,12 @@
 import * as path from 'node:path'
 import { Duration, Stack, type StackProps } from 'aws-cdk-lib'
-import { BlockPublicAccess, Bucket, BucketEncryption, type IBucket } from 'aws-cdk-lib/aws-s3'
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment'
 import type { ValtionavustusEnvironment } from './va-context'
 import type { Environment } from './va-env-stage'
 
 interface FrontendStackProps extends StackProps {
   frontendPath: string
-}
-
-interface FrontendPagesStackProps extends FrontendStackProps {
-  bucket: IBucket
 }
 
 const DEPLOYMENT_MEMORY_MB = 512
@@ -53,20 +49,6 @@ export class FrontendStack extends Stack {
     new BucketDeployment(this, 'static-files', {
       destinationBucket: this.bucket,
       sources: [Source.asset(path.join(props.frontendPath, 'static/public'))],
-      cacheControl: [CacheControl.noCache()],
-      memoryLimit: DEPLOYMENT_MEMORY_MB,
-      prune: false,
-    })
-  }
-}
-
-export class FrontendPagesStack extends Stack {
-  constructor(scope: Environment, id: string, props: FrontendPagesStackProps) {
-    super(scope, id, props)
-
-    new BucketDeployment(this, 'pages', {
-      destinationBucket: props.bucket,
-      sources: [Source.asset(path.join(props.frontendPath, 'pages/public'))],
       cacheControl: [CacheControl.noCache()],
       memoryLimit: DEPLOYMENT_MEMORY_MB,
       prune: false,
