@@ -5,13 +5,16 @@
   (:import [org.apache.logging.log4j CloseableThreadContext]))
 
 (defn- oldest-unsent-maksatus []
+  ;; V1_54 assigned batches to legacy payments even when sending had never started.
   (first
    (db/query
-    "SELECT id, floor(extract(epoch FROM now() - created_at) / 60) AS minutes
-       FROM virkailija.payments
-      WHERE batch_id IS NOT NULL AND version_closed IS NULL AND deleted IS NULL
-        AND paymentstatus_id IN ('created', 'waiting')
-      ORDER BY created_at LIMIT 1" [])))
+    "SELECT p.id, floor(extract(epoch FROM now() - p.created_at) / 60) AS minutes
+       FROM virkailija.payments p
+       JOIN virkailija.payment_batches b ON b.id = p.batch_id
+      WHERE b.send_status IS NOT NULL
+        AND p.version_closed IS NULL AND p.deleted IS NULL
+        AND p.paymentstatus_id IN ('created', 'waiting')
+      ORDER BY p.created_at LIMIT 1" [])))
 
 (defn- oldest-sending-maksuera []
   (first
