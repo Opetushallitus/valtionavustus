@@ -20,7 +20,7 @@ import { Topic } from 'aws-cdk-lib/aws-sns'
 import type { CfnCanary } from 'aws-cdk-lib/aws-synthetics'
 import { BrowserType, Canary, Code, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Environment } from './va-env-stage'
-import { BROWSER_RUNTIME, MULTI_CHECKS_RUNTIME } from './canary-runtimes'
+import { BROWSER_RUNTIME, CANARY_RESULTS_EXPIRY, MULTI_CHECKS_RUNTIME } from './canary-settings'
 import { Domains, FRONTEND_CHECK_INTERVAL } from './cdn-stack'
 import { configureHandiMonitoring } from './handi-monitoring'
 import { configureTaskMonitoring, TaskMonitoringProps } from './task-monitoring'
@@ -103,6 +103,7 @@ export class MonitoringStack extends cdk.Stack {
         canaryName,
         runtime: MULTI_CHECKS_RUNTIME,
         schedule,
+        artifactsBucketLifecycleRules: CANARY_RESULTS_EXPIRY,
         test: {
           code: Code.fromAsset(directory),
           handler: 'blueprint.handler',
@@ -169,6 +170,7 @@ export class MonitoringStack extends cdk.Stack {
         runtime: BROWSER_RUNTIME,
         browserConfigs: [BrowserType.FIREFOX],
         schedule: Schedule.rate(period),
+        artifactsBucketLifecycleRules: CANARY_RESULTS_EXPIRY,
         environmentVariables: { PAGE_URL: url },
         test: {
           code: Code.fromAsset(path.join(__dirname, 'assets', 'hakija-page')),
