@@ -36,6 +36,12 @@ CloudWatch evaluates each canary’s `SuccessPercent` independently. All 15 one-
 
 Missing samples do not count as failures. CloudWatch can use older samples across a gap and keeps the previous state when it lacks enough data. A separate `probe-gap` alarm tracks missing samples without sending notifications. Check the affected canary’s runs and logs if it fires.
 
+### When the frontend is broken after a deploy
+
+Revert the commit on `master` and let the pipeline deploy it, also when a failed check has already restored the previous pages. They run against the new backend until the revert is deployed.
+
+Leave database migrations out of the revert, because they have already run. If the old backend doesn't work with the new schema, fix the problem in a new commit instead.
+
 ## Task crashes and capacity
 
 [EventBridge](lib/task-monitoring.ts) sends stopped-task events for the VA service to the Slack queue. The worker reports each essential container exit, out-of-memory termination, failed startup or failed health check, including during deployments. It uses a predefined reason and omits raw ECS error text. Routine replacements and scaling stops stay quiet. There is no crash grouping, deduplication or Slack recovery message. A redelivered event can produce a duplicate.
