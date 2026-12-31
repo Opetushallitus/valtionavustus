@@ -281,6 +281,12 @@ describe('page routing', () => {
     }
   })
 
+  test('the page tables are defined before the handler, as CloudFront requires', () => {
+    const [beforeHandler] = pageRoutingCode().split('function handler')
+    assert.match(beforeHandler, /const hakijaPages =/)
+    assert.match(beforeHandler, /const virkailijaPages =/)
+  })
+
   test('unknown pages are not found', () => {
     assert.equal(route(HAKIJA, '/avustushaku/1/tuntematon').statusCode, 404)
     assert.equal(route(HAKIJA, '/admin/haku-editor/').statusCode, 404)

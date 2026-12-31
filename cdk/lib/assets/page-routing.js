@@ -1,6 +1,4 @@
-import cf from 'cloudfront'
-
-// frontend-pages.ts adds hakijaPages and virkailijaPages to this code
+// frontend-pages.ts adds the cloudfront import, hakijaPages and virkailijaPages before this code
 function handler(event) {
   const request = event.request
   // The same masking as in log-masked-path.js, because an address pattern can have only one viewer request function

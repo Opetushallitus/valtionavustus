@@ -69,10 +69,12 @@ export const PAGE_CLOUDFRONT_PATHS = [
 
 export function pageRoutingCode(): string {
   const handler = fs.readFileSync(path.join(__dirname, 'assets/page-routing.js'), 'utf8')
+  // The tables must come first, because in CloudFront the handler can't read a const defined after it
   return [
-    handler,
+    "import cf from 'cloudfront'\n",
     `const hakijaPages = ${toJavaScript(HAKIJA_PAGES)}`,
     `const virkailijaPages = ${toJavaScript(VIRKAILIJA_PAGES)}`,
+    handler,
   ].join('\n')
 }
 
