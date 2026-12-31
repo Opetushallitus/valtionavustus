@@ -9,15 +9,25 @@ import { Certificate } from 'aws-cdk-lib/aws-certificatemanager'
 import { ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53'
 import { Bucket } from 'aws-cdk-lib/aws-s3'
 import { CdnStack } from '../lib/cdn-stack'
+import {
+  HAKIJA_PAGES,
+  PAGE_CLOUDFRONT_PATHS,
+  pageRoutingCode,
+  VIRKAILIJA_PAGES,
+} from '../lib/frontend-pages'
 import { Environment } from '../lib/va-env-stage'
 
-function loadCloudFrontFunction(fileName: string) {
+const logMaskedPathCode = fs.readFileSync(
+  path.join(__dirname, '../lib/assets/log-masked-path.js'),
+  'utf8'
+)
+
+function loadCloudFrontFunction(code: string) {
   const loggedPaths: string[] = []
   const context: vm.Context = vm.createContext({
     cf: { logCustomData: (data: string) => loggedPaths.push(data) },
   })
-  const source = fs.readFileSync(path.join(__dirname, '../lib/assets', fileName), 'utf8')
-  vm.runInContext(source.replace("import cf from 'cloudfront'", ''), context)
+  vm.runInContext(code.replace("import cf from 'cloudfront'", ''), context)
 
   function handle(host: string, uri: string) {
     return context.handler({ request: { uri, headers: { host: { value: host } } } })
@@ -182,9 +192,12 @@ describe('masked path in the access log', () => {
   const userKey = `3fa91c${'0123456789abcdef'.repeat(4).slice(0, 54)}b27e`
   const token = `77d0e2${'fedcba9876543210'.repeat(4).slice(0, 54)}9c41`
 
-  for (const fileName of ['log-masked-path.js', 'page-routing.js']) {
-    test(`${fileName} shows only the ends of access keys`, () => {
-      const { handle, loggedPaths } = loadCloudFrontFunction(fileName)
+  for (const [name, code] of [
+    ['log-masked-path', logMaskedPathCode],
+    ['page-routing', pageRoutingCode()],
+  ]) {
+    test(`${name} shows only the ends of access keys`, () => {
+      const { handle, loggedPaths } = loadCloudFrontFunction(code)
       handle('hakija.example.com', `/avustushaku/1/hakemus/${userKey}/yhteystiedot`)
       handle('hakija.example.com', `/api/${userKey}/tokens/${token}/validate/`)
       handle('hakija.example.com', '/hakija/js/commons.3d80c0b9f1bf1ffc7204.js')
@@ -197,7 +210,7 @@ describe('masked path in the access log', () => {
   }
 
   test('log-masked-path.js passes the request on unchanged', () => {
-    const { handle } = loadCloudFrontFunction('log-masked-path.js')
+    const { handle } = loadCloudFrontFunction(logMaskedPathCode)
     const uri = `/api/avustushaku/1/hakemus/${userKey}/muutoshakemus`
     assert.equal(handle('hakija.example.com', uri).uri, uri)
   })
@@ -208,7 +221,7 @@ describe('page routing', () => {
   const HAKIJA_SV = 'dev.statsunderstod.oph.fi'
   const VIRKAILIJA = 'dev.virkailija.valtionavustukset.oph.fi'
 
-  const { handle: route } = loadCloudFrontFunction('page-routing.js')
+  const { handle: route } = loadCloudFrontFunction(pageRoutingCode())
 
   const pages = [
     [HAKIJA, '/avustushaku/1/', '/hakija/login.html'],
@@ -236,6 +249,27 @@ describe('page routing', () => {
       assert.equal(route(host, uri).uri, page)
     })
   }
+
+  test('CloudFront sends every page to the page routing', () => {
+    const patterns = PAGE_CLOUDFRONT_PATHS.map(
+      (path) => new RegExp(`^${path.replace(/\*/g, '.*')}$`)
+    )
+    for (const [, uri] of pages) {
+      assert.ok(
+        patterns.some((pattern) => pattern.test(uri)),
+        `${uri} matches no cloudFrontPath`
+      )
+    }
+  })
+
+  test('every page has an example above', () => {
+    for (const { address } of [...HAKIJA_PAGES, ...VIRKAILIJA_PAGES]) {
+      assert.ok(
+        pages.some(([, uri]) => address.test(uri)),
+        `${address} has no example page`
+      )
+    }
+  })
 
   test('unknown pages are not found', () => {
     assert.equal(route(HAKIJA, '/avustushaku/1/tuntematon').statusCode, 404)

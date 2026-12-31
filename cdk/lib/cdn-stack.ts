@@ -30,6 +30,7 @@ import { BrowserType, Canary, Code, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Certificate } from 'aws-cdk-lib/aws-certificatemanager'
 import { Duration } from 'aws-cdk-lib'
 import { BROWSER_RUNTIME } from './canary-runtimes'
+import { PAGE_CLOUDFRONT_PATHS, pageRoutingCode } from './frontend-pages'
 import { cloudFrontOriginReadTimeout } from './timeouts'
 
 export interface Domains {
@@ -68,18 +69,6 @@ const STATIC_FILE_PATHS = [
   '/virkailija/img/*',
   '/liitteet/*',
 ]
-// The function in page-routing.js picks the page for each of these
-const PAGE_PATHS = [
-  '/avustushaku/*',
-  '/statsunderstod/*',
-  '/muutoshakemus',
-  '/muutoshakemus/paatos',
-  '/admin/*',
-  '/yhteenveto/*',
-  '/haku/*',
-  '/admin-ui/va-code-values*',
-  '/login/logged-out',
-]
 
 export class CdnStack extends cdk.Stack {
   cdnDistribution: Distribution
@@ -109,7 +98,14 @@ export class CdnStack extends cdk.Stack {
     staticPagesBucket.grantRead(oai)
 
     /* ---------- CDN --------------- */
-    const maskedPathLogging = frontend ? [this.viewerRequestFunction('log-masked-path')] : undefined
+    const maskedPathLogging = frontend
+      ? [
+          this.viewerRequestFunction(
+            'log-masked-path',
+            FunctionCode.fromFile({ filePath: path.join(__dirname, 'assets/log-masked-path.js') })
+          ),
+        ]
+      : undefined
 
     this.cdnDistribution = new Distribution(this, 'va-cdn-distribution', {
       domainNames: [hakijaDomain, hakijaDomainSv, virkailijaDomain],
@@ -213,10 +209,10 @@ export class CdnStack extends cdk.Stack {
     })
   }
 
-  private viewerRequestFunction(name: string): FunctionAssociation {
+  private viewerRequestFunction(name: string, code: FunctionCode): FunctionAssociation {
     return {
       function: new Function(this, name, {
-        code: FunctionCode.fromFile({ filePath: path.join(__dirname, `assets/${name}.js`) }),
+        code,
         runtime: FunctionRuntime.JS_2_0,
       }),
       eventType: FunctionEventType.VIEWER_REQUEST,
@@ -243,12 +239,14 @@ export class CdnStack extends cdk.Stack {
     const page: BehaviorOptions = {
       ...file,
       cachePolicy: CachePolicy.CACHING_DISABLED,
-      functionAssociations: [this.viewerRequestFunction('page-routing')],
+      functionAssociations: [
+        this.viewerRequestFunction('page-routing', FunctionCode.fromInline(pageRoutingCode())),
+      ],
     }
 
     return Object.fromEntries([
       ...[...BUNDLE_PATHS, ...STATIC_FILE_PATHS].map((pattern) => [pattern, file]),
-      ...PAGE_PATHS.map((pattern) => [pattern, page]),
+      ...PAGE_CLOUDFRONT_PATHS.map((pattern) => [pattern, page]),
     ])
   }
 
