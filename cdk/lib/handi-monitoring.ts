@@ -4,6 +4,15 @@ import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions'
 import { FilterPattern, ILogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { ITopic } from 'aws-cdk-lib/aws-sns'
 
+const unsentMaksatus = '$.oldestUnsentMaksatusMinutes'
+const stalledMaksuera = '$.oldestStalledMaksueraMinutes'
+
+// A successful poll logs both ages in one record, even when both are zero.
+export const handiPaymentReport = FilterPattern.all(
+  FilterPattern.exists(unsentMaksatus),
+  FilterPattern.exists(stalledMaksuera)
+)
+
 export function configureHandiMonitoring(stack: Stack, logGroup: ILogGroup, alarmTopic: ITopic) {
   const pagerDuty = new SnsAction(alarmTopic)
   const metricNamespace = 'Valtionavustukset'
@@ -32,13 +41,13 @@ export function configureHandiMonitoring(stack: Stack, logGroup: ILogGroup, alar
   paymentAlarm(
     'handi-unsent-maksatus',
     'OldestUnsentMaksatusMinutes',
-    '$.oldestUnsentMaksatusMinutes',
+    unsentMaksatus,
     'A maksatus has been unsent for an hour.'
   )
   paymentAlarm(
     'handi-stalled-maksuera',
     'OldestStalledMaksueraMinutes',
-    '$.oldestStalledMaksueraMinutes',
+    stalledMaksuera,
     'A maksuerä has made no progress for an hour.'
   )
 }

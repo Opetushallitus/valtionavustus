@@ -11,6 +11,7 @@ import {
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions'
 import { FilterPattern, IFilterPattern, ILogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs'
 import { ITopic } from 'aws-cdk-lib/aws-sns'
+import { handiPaymentReport } from './handi-monitoring'
 import type { ValtionavustusEnvironment } from './va-context'
 
 const namespace = 'Valtionavustukset'
@@ -71,6 +72,15 @@ export function configureScheduledJobMonitoring(
   }
 
   const minute = { statistic: 'Sum', period: Duration.minutes(1) }
+
+  const reports = completion('handi-payment-reports', 'HandiPaymentReports', handiPaymentReport)
+  heartbeat(
+    'handi-payment-monitoring-gap',
+    reports.metric(minute),
+    60,
+    'No VA task reported Handi payment progress for an hour. Check the last Handi payment monitoring log, database connectivity and log delivery.'
+  )
+
   const emailRetry = completion(
     'email-retry-scan-completed',
     'EmailRetryScanCompleted',
