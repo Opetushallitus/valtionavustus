@@ -6,7 +6,7 @@
             [clojurewerkz.quartzite.schedule.cron
              :refer [schedule cron-schedule]]
             [clojure.tools.logging :as log]
-            [oph.common.job-lock :refer [with-job-lock]]
+            [oph.common.job-lock :as job-lock :refer [run-scheduled-job]]
             [oph.va.virkailija.payments-data :as payments-data]
             [oph.va.virkailija.invoice :as invoice]
             [oph.soresu.common.config :refer [config]]
@@ -65,7 +65,9 @@
     (fn)
     (catch Exception e
       (if (>= retries max-retries)
-        (log/warn e "Maksupalaute retrieval failed after" retries "retries")
+        (do
+          (log/warn e "Maksupalaute retrieval failed after" retries "retries")
+          ::job-lock/failed)
         (let [delay-ms (calculate-exponential-backoff retries)]
           (log/info e "Job failed after" retries "retries. Retrying again in" (quot delay-ms 1000) "s")
           (Thread/sleep delay-ms)
@@ -75,8 +77,8 @@
   (processMaksupalaute)
   (log/info "Maksupalaute retrieval succeeded"))
 
-(defjob RondoJob [_ctx]
-  (with-job-lock "HandiMaksupalaute" #(retry-job fetch-maksupalaute! 0)))
+(defjob RondoJob [ctx]
+  (run-scheduled-job ctx "HandiMaksupalaute" #(retry-job fetch-maksupalaute! 0)))
 
 (defn schedule-fetch-from-rondo []
   (let [s (qs/start (qs/initialize))

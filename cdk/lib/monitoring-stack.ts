@@ -23,6 +23,7 @@ import { Environment } from './va-env-stage'
 import { BROWSER_RUNTIME, CANARY_RESULTS_EXPIRY, MULTI_CHECKS_RUNTIME } from './canary-settings'
 import { Domains, FRONTEND_CHECK_INTERVAL } from './cdn-stack'
 import { configureHandiMonitoring } from './handi-monitoring'
+import { configureScheduledJobMonitoring } from './scheduled-job-monitoring'
 import { configureTaskMonitoring, TaskMonitoringProps } from './task-monitoring'
 import { configureNotificationDelivery } from './notification-delivery'
 
@@ -40,7 +41,6 @@ const PUBLISHING_ALARM_NAMES = {
   siteUnreachable: 'valtionavustukset-site-unreachable-paging',
   certificateExpiring: 'valtionavustukset-certificate-expiring',
   dbPoolExhausted: 'valtionavustukset-db-pool-exhausted',
-  emailRetryMissing: 'valtionavustukset-email-retry-missing',
   frontendBroken: 'valtionavustukset-frontend-broken',
 }
 
@@ -72,7 +72,8 @@ export class MonitoringStack extends cdk.Stack {
     )
 
     configureTaskMonitoring(this, props, slackQueue, alarmTopic)
-    configureHandiMonitoring(this, applicationLogGroup, alarmTopic, scope.env !== 'dev')
+    configureHandiMonitoring(this, applicationLogGroup, alarmTopic)
+    configureScheduledJobMonitoring(this, applicationLogGroup, alarmTopic, scope.env)
 
     const multiChecksCanary = (
       id: string,
@@ -275,32 +276,6 @@ export class MonitoringStack extends cdk.Stack {
     })
     dbPoolAlarm.addAlarmAction(new SnsAction(alarmTopic))
     dbPoolAlarm.addOkAction(new SnsAction(alarmTopic))
-
-    const emailRetryScans = new MetricFilter(this, 'email-retry-scan-completed', {
-      logGroup: applicationLogGroup,
-      filterPattern: FilterPattern.stringValue('$.message', '=', 'Email retry scan completed'),
-      metricNamespace: 'Valtionavustukset',
-      metricName: 'EmailRetryScanCompleted',
-      metricValue: '1',
-      defaultValue: 0,
-    })
-    const emailRetryMissing = new Alarm(this, 'email-retry-missing', {
-      alarmName: PUBLISHING_ALARM_NAMES.emailRetryMissing,
-      alarmDescription:
-        'No VA task completed a scheduled email retry scan for an hour. Check application logs, the EmailRetry job lock and database connectivity.',
-      metric: emailRetryScans.metric({ statistic: 'Sum', period: Duration.minutes(1) }),
-      comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-      threshold: 1,
-      evaluationPeriods: 60,
-      datapointsToAlarm: 60,
-      treatMissingData: TreatMissingData.BREACHING,
-      warmUpConfiguration: {
-        warmUpPeriod: Duration.hours(1),
-        onlyStartEvaluatingAfterWarmUpPeriodEnds: true,
-      },
-    })
-    emailRetryMissing.addAlarmAction(new SnsAction(alarmTopic))
-    emailRetryMissing.addOkAction(new SnsAction(alarmTopic))
 
     new Rule(this, 'deployment-failed-rule', {
       ruleName: 'valtionavustukset-deployment-failed',

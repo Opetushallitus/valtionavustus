@@ -1,6 +1,6 @@
 (ns oph.va.virkailija.muistutus-scheduling
   (:require [clojure.tools.logging :as log]
-            [oph.common.job-lock :refer [with-job-lock]]
+            [oph.common.job-lock :as job-lock :refer [run-scheduled-job]]
             [oph.soresu.common.db :refer [with-tx query]]
             [clojurewerkz.quartzite.scheduler :as qs]
             [clojurewerkz.quartzite.jobs :as j]
@@ -52,11 +52,12 @@
                          maaraika (format-date (:maaraaika raportointivelvoite))]
                      (email/send-raportointivelvoite-muistutus to avustushaku-id name maaraika type))))))
     (catch Exception e
-      (log/error e "Failed to send muistutusviestit for raportointivelvoitteet"))))
+      (log/error e "Failed to send muistutusviestit for raportointivelvoitteet")
+      ::job-lock/failed)))
 
 (j/defjob MuistutusJob
   [ctx]
-  (with-job-lock "RaportointivelvoiteMuistutus" send-muistutusviestit))
+  (run-scheduled-job ctx "RaportointivelvoiteMuistutus" send-muistutusviestit))
 
 (def muistutus-scheduler (delay (qs/initialize)))
 
