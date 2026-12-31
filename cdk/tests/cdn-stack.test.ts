@@ -47,7 +47,12 @@ function createCdnTemplate({ frontendInS3 }: { frontendInS3: boolean }): Templat
         target: RecordTarget.fromIpAddresses('192.0.2.1'),
       }),
       sslCertificate: new Certificate(resources, 'certificate', { domainName: 'example.com' }),
-      frontendBucket: frontendInS3 ? new Bucket(resources, 'frontend') : undefined,
+      frontend: frontendInS3
+        ? {
+            bucket: new Bucket(resources, 'frontend'),
+            pagesPath: path.join(__dirname, '../lib/assets/maintenance-page'),
+          }
+        : undefined,
     })
   )
 }
@@ -72,6 +77,53 @@ describe('CDN with the frontend in S3', () => {
         ],
       },
     })
+  })
+
+  const canaryProperties = {
+    Name: 'va-frontend-dev',
+    BrowserConfigs: [{ BrowserType: 'FIREFOX' }],
+    DryRunAndUpdate: true,
+    RunConfig: Match.objectLike({
+      EnvironmentVariables: {
+        HAKIJA_URL: 'https://hakija.example.com',
+        HAKIJA_SV_URL: 'https://hakija-sv.example.com',
+        VIRKAILIJA_URL: 'https://virkailija.example.com',
+        REVISION: 'test',
+      },
+    }),
+    Schedule: Match.objectLike({ Expression: 'rate(5 minutes)' }),
+  }
+
+  it('checks the frontend in every deploy and every five minutes', () => {
+    template.hasResourceProperties('AWS::Synthetics::Canary', canaryProperties)
+  })
+
+  it('publishes the pages before CloudFront changes, and checks them last', () => {
+    const [pagesId] = Object.keys(
+      template.findResources('Custom::CDKBucketDeployment', {
+        Properties: { Prune: false },
+      })
+    )
+    const distributionId = template.getResourceId('AWS::CloudFront::Distribution')
+    const recordIds = Object.keys(template.findResources('AWS::Route53::RecordSet'))
+    const policyId = template.getResourceId('AWS::S3::BucketPolicy', {
+      Properties: {
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({ Principal: { Service: 'cloudfront.amazonaws.com' } }),
+          ]),
+        },
+      },
+    })
+
+    template.hasResource('AWS::CloudFront::Distribution', {
+      DependsOn: Match.arrayWith([pagesId]),
+    })
+    const [canary] = Object.values(template.findResources('AWS::Synthetics::Canary'))
+    assert.equal(recordIds.length, 3)
+    for (const id of [distributionId, policyId, ...recordIds]) {
+      assert.ok(canary.DependsOn.includes(id), `the canary waits for ${id}`)
+    }
   })
 
   function runsFunction(name: string) {
@@ -110,16 +162,19 @@ describe('CDN with the frontend in S3', () => {
 })
 
 describe('CDN without the frontend in S3', () => {
+  const template = createCdnTemplate({ frontendInS3: false })
+
   it('serves only the maintenance page from S3', () => {
-    createCdnTemplate({ frontendInS3: false }).hasResourceProperties(
-      'AWS::CloudFront::Distribution',
-      {
-        DistributionConfig: {
-          DefaultCacheBehavior: Match.objectLike({ FunctionAssociations: Match.absent() }),
-          CacheBehaviors: [Match.objectLike({ PathPattern: '/maintenance-page/*' })],
-        },
-      }
-    )
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: {
+        DefaultCacheBehavior: Match.objectLike({ FunctionAssociations: Match.absent() }),
+        CacheBehaviors: [Match.objectLike({ PathPattern: '/maintenance-page/*' })],
+      },
+    })
+  })
+
+  it('has no frontend check', () => {
+    template.resourceCountIs('AWS::Synthetics::Canary', 0)
   })
 })
 

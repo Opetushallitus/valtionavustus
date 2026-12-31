@@ -26,8 +26,10 @@ import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deplo
 import { Environment } from './va-env-stage'
 import { ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53'
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets'
+import { BrowserType, Canary, Code, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Certificate } from 'aws-cdk-lib/aws-certificatemanager'
 import { Duration } from 'aws-cdk-lib'
+import { BROWSER_RUNTIME } from './canary-runtimes'
 import { cloudFrontOriginReadTimeout } from './timeouts'
 
 export interface Domains {
@@ -42,13 +44,20 @@ export interface HostedZones {
   virkailijaZone: PublicHostedZone
 }
 
+interface FrontendInS3 {
+  bucket: IBucket
+  pagesPath: string
+}
+
 interface CdnStackProps extends cdk.StackProps {
   loadBalancerARecord: ARecord
   domains: Domains
   zones: HostedZones
   sslCertificate: Certificate
-  frontendBucket?: IBucket
+  frontend?: FrontendInS3
 }
+
+export const FRONTEND_CHECK_INTERVAL = Duration.minutes(5)
 
 const BUNDLE_PATHS = ['/hakija/js/*', '/virkailija/js/*']
 const STATIC_FILE_PATHS = [
@@ -74,11 +83,12 @@ const PAGE_PATHS = [
 
 export class CdnStack extends cdk.Stack {
   cdnDistribution: Distribution
+  frontendCanary?: Canary
 
   constructor(scope: Environment, id: string, props: CdnStackProps) {
     super(scope, id, props)
 
-    const { domains, zones, loadBalancerARecord, sslCertificate, frontendBucket } = props
+    const { domains, zones, loadBalancerARecord, sslCertificate, frontend } = props
     const { hakijaDomain, hakijaDomainSv, virkailijaDomain } = domains
     const { hakijaZone, hakijaZoneSv, virkailijaZone } = zones
 
@@ -99,9 +109,7 @@ export class CdnStack extends cdk.Stack {
     staticPagesBucket.grantRead(oai)
 
     /* ---------- CDN --------------- */
-    const maskedPathLogging = frontendBucket
-      ? [this.viewerRequestFunction('log-masked-path')]
-      : undefined
+    const maskedPathLogging = frontend ? [this.viewerRequestFunction('log-masked-path')] : undefined
 
     this.cdnDistribution = new Distribution(this, 'va-cdn-distribution', {
       domainNames: [hakijaDomain, hakijaDomainSv, virkailijaDomain],
@@ -133,35 +141,75 @@ export class CdnStack extends cdk.Stack {
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: CachePolicy.CACHING_DISABLED,
         },
-        ...(frontendBucket
-          ? this.frontendBehaviors(frontendBucket, domains, maskedPathLogging)
-          : {}),
+        ...(frontend ? this.frontendBehaviors(frontend.bucket, domains, maskedPathLogging) : {}),
       },
       enableIpv6: false,
     })
 
-    if (frontendBucket) {
-      this.allowOnlyCdnToRead(frontendBucket)
-    }
-
     /* ---------- CDN DNS Records --------------- */
-    new ARecord(this, 'cdn-hakija-fi-a-alias-record', {
+    const hakijaRecord = new ARecord(this, 'cdn-hakija-fi-a-alias-record', {
       zone: hakijaZone,
       recordName: `${hakijaDomain}.`,
       target: RecordTarget.fromAlias(new CloudFrontTarget(this.cdnDistribution)),
       comment: 'CDN A record "alias" for hakija FI',
     })
-    new ARecord(this, 'cdn-hakija-sv-a-alias-record', {
+    const hakijaSvRecord = new ARecord(this, 'cdn-hakija-sv-a-alias-record', {
       zone: hakijaZoneSv,
       recordName: `${hakijaDomainSv}.`,
       target: RecordTarget.fromAlias(new CloudFrontTarget(this.cdnDistribution)),
       comment: 'CDN A record "alias" for hakija SV',
     })
-    new ARecord(this, 'cdn-virkailija-a-alias-record', {
+    const virkailijaRecord = new ARecord(this, 'cdn-virkailija-a-alias-record', {
       zone: virkailijaZone,
       recordName: `${virkailijaDomain}.`,
       target: RecordTarget.fromAlias(new CloudFrontTarget(this.cdnDistribution)),
       comment: 'CDN A record "alias" for virkailija',
+    })
+
+    if (frontend) {
+      const pages = this.publishPages(frontend)
+      this.cdnDistribution.node.addDependency(pages)
+      const bucketPolicy = this.allowOnlyCdnToRead(frontend.bucket)
+
+      this.frontendCanary = this.checkFrontendOnDeploy(scope, domains)
+      this.frontendCanary.node.addDependency(
+        this.cdnDistribution,
+        bucketPolicy,
+        hakijaRecord,
+        hakijaSvRecord,
+        virkailijaRecord
+      )
+    }
+  }
+
+  private publishPages({ bucket, pagesPath }: FrontendInS3): BucketDeployment {
+    return new BucketDeployment(this, 'frontend-pages', {
+      destinationBucket: bucket,
+      sources: [Source.asset(pagesPath)],
+      cacheControl: [CacheControl.noCache()],
+      prune: false,
+    })
+  }
+
+  // A failed check fails the update of this stack, and CloudFormation restores the previous pages and CDN settings
+  private checkFrontendOnDeploy(scope: Environment, domains: Domains): Canary {
+    return new Canary(this, 'frontend-check', {
+      canaryName: `va-frontend-${scope.env}`,
+      runtime: BROWSER_RUNTIME,
+      browserConfigs: [BrowserType.FIREFOX],
+      schedule: Schedule.rate(FRONTEND_CHECK_INTERVAL),
+      dryRunAndUpdate: true,
+      environmentVariables: {
+        HAKIJA_URL: `https://${domains.hakijaDomain}`,
+        HAKIJA_SV_URL: `https://${domains.hakijaDomainSv}`,
+        VIRKAILIJA_URL: `https://${domains.virkailijaDomain}`,
+        // The dry run needs a change in the canary, and this changes in every deploy
+        REVISION: scope.currentGitRevision,
+      },
+      test: {
+        code: Code.fromAsset(path.join(__dirname, 'assets', 'frontend')),
+        handler: 'index.handler',
+      },
     })
   }
 
@@ -240,7 +288,7 @@ export class CdnStack extends cdk.Stack {
     })
   }
 
-  private allowOnlyCdnToRead(bucket: IBucket) {
+  private allowOnlyCdnToRead(bucket: IBucket): BucketPolicy {
     const policy = new BucketPolicy(this, 'frontend-bucket-policy', { bucket })
     policy.document.addStatements(
       new PolicyStatement({
@@ -258,5 +306,6 @@ export class CdnStack extends cdk.Stack {
         conditions: { Bool: { 'aws:SecureTransport': 'false' } },
       })
     )
+    return policy
   }
 }

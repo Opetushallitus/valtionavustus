@@ -15,7 +15,7 @@ import { SecurityGroupStack } from '../lib/security-group-stack'
 import { PersistentResourcesStack } from '../lib/persistent-resources-stack'
 import { CdnAccessLogDeliveryStack } from '../lib/cdn-access-log-stack'
 import { CdnStack } from '../lib/cdn-stack'
-import { FrontendPagesStack, FrontendStack } from '../lib/frontend-stack'
+import { FrontendStack } from '../lib/frontend-stack'
 import { CertificateStack } from '../lib/certificate-stack'
 import { SmtpStack } from '../lib/smtp-stack'
 import { MonitoringStack } from '../lib/monitoring-stack'
@@ -101,28 +101,11 @@ const app = new cdk.App()
     },
   })
 
-  // The new pages work only with the new bundles and the new backend, so they are published last
+  // The new pages work only with the new bundles and the new backend, so the CDN stack publishes them last
   const frontend = new FrontendStack(dev, 'frontend', { frontendPath: FRONTEND_PATH })
   vaService.addStackDependency(frontend)
-  const frontendPages = new FrontendPagesStack(dev, 'frontend-pages', {
-    frontendPath: FRONTEND_PATH,
-    bucket: frontend.bucket,
-  })
-  frontendPages.addStackDependency(vaService)
 
   addAwsHealthRiskMonitoring(dev, persistentResources)
-
-  const monitoring = new MonitoringStack(dev, 'monitoring', {
-    domains: dns.domains,
-    service: vaService.service,
-    desiredCount: vaService.desiredCount,
-    loadBalancerFullName: vaService.loadbalancer.loadBalancerFullName,
-    hakijaTargetGroupFullName: vaService.hakijaTargetGroup.targetGroupFullName,
-    virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
-    applicationLogGroup: persistentResources.applicationLogGroup,
-    pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
-    isFrontendInS3: true,
-  })
 
   const globalCertificatesStack = new CertificateStack(dev, 'certs', {
     domains: dns.domains,
@@ -136,12 +119,22 @@ const app = new cdk.App()
     zones: dns.zones,
     loadBalancerARecord: vaService.loadbalancerARecord,
     sslCertificate: globalCertificatesStack.sslCertificate,
-    frontendBucket: frontend.bucket,
+    frontend: { bucket: frontend.bucket, pagesPath: path.join(FRONTEND_PATH, 'pages/public') },
     crossRegionReferences: true, // Cert is in us-east-1
   })
-  cdn.addStackDependency(frontendPages)
-  // The frontend canaries fail until CloudFront serves the pages from S3
-  monitoring.addStackDependency(cdn)
+  cdn.addStackDependency(vaService)
+
+  new MonitoringStack(dev, 'monitoring', {
+    domains: dns.domains,
+    service: vaService.service,
+    desiredCount: vaService.desiredCount,
+    loadBalancerFullName: vaService.loadbalancer.loadBalancerFullName,
+    hakijaTargetGroupFullName: vaService.hakijaTargetGroup.targetGroupFullName,
+    virkailijaTargetGroupFullName: vaService.virkailijaTargetGroup.targetGroupFullName,
+    applicationLogGroup: persistentResources.applicationLogGroup,
+    pagerdutySecret: persistentResources.pagerdutyCloudwatchSecrets,
+    frontendCanary: cdn.frontendCanary,
+  })
 
   new CdnAccessLogDeliveryStack(dev, 'cdn-access-log-delivery', {
     distribution: cdn.cdnDistribution,
