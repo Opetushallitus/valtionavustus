@@ -44,7 +44,7 @@
     "@babel/core": "7.29.21",
     "@babel/preset-env": "7.29.20",
     "@babel/preset-react": "7.29.17",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.1",
     "@types/big.js": "7.0.0",
     "@types/chai": "5.2.3",
     "@types/lodash": "4.17.28",
