@@ -29,7 +29,7 @@ import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets'
 import { BrowserType, Canary, Code, Schedule } from 'aws-cdk-lib/aws-synthetics'
 import { Certificate } from 'aws-cdk-lib/aws-certificatemanager'
 import { Duration } from 'aws-cdk-lib'
-import { BROWSER_RUNTIME } from './canary-runtimes'
+import { BROWSER_RUNTIME, CANARY_RESULTS_EXPIRY } from './canary-settings'
 import { PAGE_CLOUDFRONT_PATHS, pageRoutingCode } from './frontend-pages'
 import { cloudFrontOriginReadTimeout } from './timeouts'
 
@@ -195,6 +195,7 @@ export class CdnStack extends cdk.Stack {
       browserConfigs: [BrowserType.FIREFOX],
       schedule: Schedule.rate(FRONTEND_CHECK_INTERVAL),
       dryRunAndUpdate: true,
+      artifactsBucketLifecycleRules: CANARY_RESULTS_EXPIRY,
       environmentVariables: {
         HAKIJA_URL: `https://${domains.hakijaDomain}`,
         HAKIJA_SV_URL: `https://${domains.hakijaDomainSv}`,
