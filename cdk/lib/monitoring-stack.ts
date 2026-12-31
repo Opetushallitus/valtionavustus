@@ -38,8 +38,9 @@ interface MonitoringStackProps extends cdk.StackProps, TaskMonitoringProps {
   isFrontendInS3?: boolean
 }
 
-// aws-cdk-lib 2.269.0 only ships constants up to syn-nodejs-3.1.
-const CANARY_RUNTIME = new Runtime('syn-nodejs-5.2', RuntimeFamily.NODEJS)
+// aws-cdk-lib has no constants for the newest runtimes
+const MULTI_CHECKS_RUNTIME = new Runtime('syn-nodejs-5.4', RuntimeFamily.NODEJS)
+const BROWSER_RUNTIME = new Runtime('syn-nodejs-playwright-9.0', RuntimeFamily.NODEJS)
 
 const FRONTEND_CHECK_INTERVAL = Duration.minutes(5)
 
@@ -112,7 +113,7 @@ export class MonitoringStack extends cdk.Stack {
 
       const canary = new Canary(this, id, {
         canaryName,
-        runtime: CANARY_RUNTIME,
+        runtime: MULTI_CHECKS_RUNTIME,
         schedule,
         test: {
           code: Code.fromAsset(directory),
@@ -177,7 +178,7 @@ export class MonitoringStack extends cdk.Stack {
     const hakijaPage = (name: string, url: string) => {
       const canary = new Canary(this, `${name}-check`, {
         canaryName: `va-${name}-${scope.env}`,
-        runtime: Runtime.SYNTHETICS_NODEJS_PLAYWRIGHT_6_0,
+        runtime: BROWSER_RUNTIME,
         browserConfigs: [BrowserType.FIREFOX],
         schedule: Schedule.rate(period),
         environmentVariables: { PAGE_URL: url },
@@ -246,7 +247,7 @@ export class MonitoringStack extends cdk.Stack {
     if (isFrontendInS3) {
       const virkailijaFrontendCanary = new Canary(this, 'virkailija-frontend-check', {
         canaryName: `va-virkailija-frontend-${scope.env}`,
-        runtime: Runtime.SYNTHETICS_NODEJS_PLAYWRIGHT_6_0,
+        runtime: BROWSER_RUNTIME,
         browserConfigs: [BrowserType.FIREFOX],
         schedule: Schedule.rate(FRONTEND_CHECK_INTERVAL),
         environmentVariables: { BASE_URL: `https://${domains.virkailijaDomain}` },
