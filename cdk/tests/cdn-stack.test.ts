@@ -89,6 +89,16 @@ describe('CDN with the frontend in S3', () => {
     })
   })
 
+  it('does not send page addresses to other sites', () => {
+    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: {
+        SecurityHeadersConfig: Match.objectLike({
+          ReferrerPolicy: { ReferrerPolicy: 'same-origin', Override: true },
+        }),
+      },
+    })
+  })
+
   const canaryProperties = {
     Name: 'va-frontend-dev',
     BrowserConfigs: [{ BrowserType: 'FIREFOX' }],
